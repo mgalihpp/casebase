@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  caseQueries,
   computeNodeStatuses,
   countDoneNodes,
   isCaseComplete,
@@ -143,35 +144,79 @@ describe("pickCaseIndex", () => {
 });
 
 describe("unlockedClues", () => {
-  const nodes = [mission("a"), mission("b"), chest("box"), mission("c")];
-  const bukti = ["b1", "b2", "b3"];
+  const withBukti = (node: CaseNode): CaseNode => ({
+    ...node,
+    bukti: `bukti ${node.key}`,
+  });
+  const nodes = [
+    withBukti(mission("a")),
+    withBukti(mission("b")),
+    chest("box"),
+    withBukti(mission("c")),
+    withBukti(boss("z")),
+  ];
   const tersangka = ["t1", "t2"];
 
   it("belum ada bukti dan tersangka sebelum misi pertama selesai", () => {
-    expect(unlockedClues(nodes, new Set(), bukti, tersangka)).toEqual({
+    expect(unlockedClues(nodes, new Set(), tersangka)).toEqual({
       bukti: [],
       tersangka: [],
     });
   });
 
-  it("membuka satu bukti per misi selesai dan menahan tersangka", () => {
-    expect(unlockedClues(nodes, new Set(["a", "b"]), bukti, tersangka)).toEqual(
-      {
-        bukti: ["b1", "b2"],
-        tersangka: [],
-      },
-    );
+  it("berkas memuat bukti milik misi yang sudah selesai", () => {
+    expect(unlockedClues(nodes, new Set(["a", "b"]), tersangka)).toEqual({
+      bukti: ["bukti a", "bukti b"],
+      tersangka: [],
+    });
   });
 
-  it("kotak bukti tidak membuka petunjuk", () => {
-    expect(
-      unlockedClues(nodes, new Set(["box"]), bukti, tersangka).bukti,
-    ).toEqual([]);
+  it("kotak bukti tidak menambah bukti", () => {
+    expect(unlockedClues(nodes, new Set(["box"]), tersangka).bukti).toEqual([]);
   });
 
-  it("tersangka tampil setelah semua bukti terkumpul", () => {
+  it("tersangka tampil menjelang interogasi", () => {
     expect(
-      unlockedClues(nodes, new Set(["a", "b", "c"]), bukti, tersangka),
-    ).toEqual({ bukti, tersangka });
+      unlockedClues(nodes, new Set(["a", "b", "box", "c"]), tersangka),
+    ).toEqual({
+      bukti: ["bukti a", "bukti b", "bukti c"],
+      tersangka,
+    });
+  });
+
+  it("bukti interogasi masuk setelah kasus tuntas", () => {
+    expect(
+      unlockedClues(nodes, new Set(["a", "b", "box", "c", "z"]), tersangka)
+        .bukti,
+    ).toEqual(["bukti a", "bukti b", "bukti c", "bukti z"]);
+  });
+});
+
+describe("caseQueries", () => {
+  const nodes: CaseNode[] = [
+    { key: "a", type: "mission", title: "Lihat semua bukti" },
+    { key: "box", type: "chest" },
+    { key: "b", type: "mission", title: "Saring transfer" },
+    { key: "z", type: "boss" },
+  ];
+
+  it("kosong sebelum ada query tercatat", () => {
+    expect(caseQueries(nodes, {})).toEqual([]);
+  });
+
+  it("mengurutkan query sesuai urutan misi, bukan urutan tercatat", () => {
+    expect(
+      caseQueries(nodes, {
+        z: "SELECT 3",
+        a: "SELECT 1",
+      }),
+    ).toEqual([
+      { key: "a", title: "Lihat semua bukti", query: "SELECT 1" },
+      { key: "z", title: "Interogasi", query: "SELECT 3" },
+    ]);
+  });
+
+  it("mengabaikan kunci yang bukan misi di kasus ini", () => {
+    expect(caseQueries(nodes, { box: "SELECT 9", x: "SELECT 0" })).toEqual([]);
   });
 });

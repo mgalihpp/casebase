@@ -1,0 +1,1 @@
+ALTER TABLE "case_file" ADD COLUMN "queries" jsonb DEFAULT '{}'::jsonb NOT NULL;

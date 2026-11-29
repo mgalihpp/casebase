@@ -66,20 +66,36 @@ export function computeNodeStatuses(
   return statuses;
 }
 
-// Berkas membuka petunjuk bertahap: satu bukti per misi yang selesai, dan daftar
-// tersangka baru tampil setelah semua bukti terkumpul. Kotak bukti tidak dihitung.
+// Berkas berisi bukti dari misi yang sudah selesai, sama dengan yang dijanjikan
+// di briefing. Tersangka tampil menjelang interogasi, yaitu setelah semua misi
+// biasa selesai.
 export function unlockedClues(
   nodes: CaseNode[],
   completedKeys: Set<string>,
-  bukti: string[],
   tersangka: string[],
 ) {
-  const steps = nodes.filter(
-    (node) => node.type !== "chest" && completedKeys.has(node.key),
-  ).length;
-  const shown = bukti.slice(0, steps);
-  return {
-    bukti: shown,
-    tersangka: shown.length >= bukti.length ? tersangka : [],
-  };
+  const bukti = nodes.flatMap((node) =>
+    node.type !== "chest" && node.bukti && completedKeys.has(node.key)
+      ? [node.bukti]
+      : [],
+  );
+  const missionsDone = nodes
+    .filter((node) => node.type === "mission")
+    .every((node) => completedKeys.has(node.key));
+  return { bukti, tersangka: missionsDone ? tersangka : [] };
+}
+
+// Query yang dipakai di kasus, urut sesuai misi di peta.
+export function caseQueries(nodes: CaseNode[], stored: Record<string, string>) {
+  return nodes.flatMap((node) => {
+    const query = stored[node.key];
+    if (node.type === "chest" || !query) return [];
+    return [
+      {
+        key: node.key,
+        title: node.title ?? (node.type === "boss" ? "Interogasi" : "Misi"),
+        query,
+      },
+    ];
+  });
 }

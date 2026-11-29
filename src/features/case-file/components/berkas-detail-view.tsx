@@ -183,47 +183,26 @@ export function BerkasDetailView({ caseId }: { caseId: string }) {
             </AccordionRow>
             <Separator />
             <AccordionRow
-              label="Query terakhir"
-              count=""
+              label="Query yang dipakai"
+              count={String(data.queries.length)}
               open={open.query}
               onToggle={() => toggle("query")}
               empty={
-                data.lastQuery
-                  ? undefined
-                  : "Belum ada query yang ditulis di kasus ini."
+                data.queries.length === 0
+                  ? "Query muncul di sini setelah kamu menyelesaikan misi."
+                  : undefined
               }
             >
-              {data.lastQuery ? (
-                <div className="rounded-[14px] border-[1.5px] border-line bg-[#FCFCFF] py-2.5 font-mono text-sm leading-[1.65] text-ink">
-                  {highlight(data.lastQuery).map((tokens, lineIndex) => (
-                    <div key={lineIndex} className="flex">
-                      <span
-                        aria-hidden="true"
-                        className="w-[34px] flex-none pr-3 text-right text-[#B5B1CC]"
-                      >
-                        {lineIndex + 1}
-                      </span>
-                      <span className="min-w-0 flex-1 whitespace-pre-wrap break-words pr-3">
-                        {tokens.map((token, tokenIndex) => (
-                          <span
-                            key={tokenIndex}
-                            style={{
-                              color: token.c,
-                              fontWeight: Number(token.w),
-                            }}
-                          >
-                            {token.t}
-                          </span>
-                        ))}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <p className="text-[15px] text-ink-soft">
-                  Belum ada query yang ditulis di kasus ini.
-                </p>
-              )}
+              <ol className="m-0 flex list-none flex-col gap-3 p-0">
+                {data.queries.map((item) => (
+                  <li key={item.key}>
+                    <p className="mb-1.5 text-sm font-semibold text-ink-soft">
+                      {item.title}
+                    </p>
+                    <QueryBlock query={item.query} />
+                  </li>
+                ))}
+              </ol>
             </AccordionRow>
             <Separator />
             <AccordionRow
@@ -233,7 +212,7 @@ export function BerkasDetailView({ caseId }: { caseId: string }) {
               onToggle={() => toggle("suspects")}
               empty={
                 (data.tersangka ?? []).length === 0
-                  ? "Tersangka muncul setelah semua bukti terkumpul."
+                  ? "Tersangka muncul menjelang interogasi."
                   : undefined
               }
             >
@@ -288,6 +267,33 @@ export function BerkasDetailView({ caseId }: { caseId: string }) {
         </>
       ) : null}
     </AppShell>
+  );
+}
+
+function QueryBlock({ query }: { query: string }) {
+  return (
+    <div className="rounded-[14px] border-[1.5px] border-line bg-[#FCFCFF] py-2.5 font-mono text-sm leading-[1.65] text-ink">
+      {highlight(query).map((tokens, lineIndex) => (
+        <div key={lineIndex} className="flex">
+          <span
+            aria-hidden="true"
+            className="w-[34px] flex-none pr-3 text-right text-[#B5B1CC]"
+          >
+            {lineIndex + 1}
+          </span>
+          <span className="min-w-0 flex-1 whitespace-pre-wrap break-words pr-3">
+            {tokens.map((token, tokenIndex) => (
+              <span
+                key={tokenIndex}
+                style={{ color: token.c, fontWeight: Number(token.w) }}
+              >
+                {token.t}
+              </span>
+            ))}
+          </span>
+        </div>
+      ))}
+    </div>
   );
 }
 

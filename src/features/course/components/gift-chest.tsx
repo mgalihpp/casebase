@@ -1,6 +1,6 @@
 "use client";
 
-import { type CSSProperties, useState } from "react";
+import { type CSSProperties, useId, useState } from "react";
 import "./gift-chest.css";
 
 const PALETTE: Record<string, string> = {
@@ -67,9 +67,9 @@ const SPARKS = [
 ];
 
 const COINS = [
-  { x: 11, delay: 0.3 },
-  { x: 15, delay: 0.42 },
-  { x: 19, delay: 0.36 },
+  { x: 11, delay: 0.5 },
+  { x: 15, delay: 0.62 },
+  { x: 19, delay: 0.56 },
 ];
 
 function Sprite({
@@ -123,6 +123,7 @@ export function GiftChest({
   // bukan saat membuka kotak yang sudah diklaim sebelumnya.
   const [claimedOnMount] = useState(claimed);
   const justClaimed = claimed && !claimedOnMount;
+  const clipId = `gift-coins-${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
   const state = claimed ? (justClaimed ? "opening" : "open") : "closed";
 
   return (
@@ -146,23 +147,33 @@ export function GiftChest({
           </g>
         ) : null}
         <Sprite rows={BODY} x={7} y={14} />
-        {justClaimed
-          ? COINS.map((coin) => (
-              <g
-                key={coin.x}
-                className="gift-chest-coin"
-                style={{ animationDelay: `${coin.delay}s` } as CSSProperties}
-              >
-                <Sprite rows={COIN} x={coin.x} y={14} />
-              </g>
-            ))
-          : null}
       </g>
 
       <g className="gift-chest-lid">
         <Sprite rows={LID} x={6} y={13} />
         <Sprite rows={BOW} x={11} y={10} />
       </g>
+
+      {/* Koin di atas tutup, tapi hanya terlihat di atas bibir kado supaya
+          tampak keluar dari dalam. */}
+      {justClaimed ? (
+        <>
+          <clipPath id={clipId}>
+            <rect x={0} y={-20} width={34} height={37} />
+          </clipPath>
+          <g clipPath={`url(#${clipId})`}>
+            {COINS.map((coin) => (
+              <g
+                key={coin.x}
+                className="gift-chest-coin"
+                style={{ animationDelay: `${coin.delay}s` } as CSSProperties}
+              >
+                <Sprite rows={COIN} x={coin.x} y={18} />
+              </g>
+            ))}
+          </g>
+        </>
+      ) : null}
 
       {justClaimed
         ? SPARKS.map((s) => (

@@ -3,11 +3,6 @@
   "number": "05",
   "title": "Saksi Kunci",
   "story": "Dalam satu malam, beberapa kejadian terjadi di sudut kota yang berbeda. Anehnya, beberapa saksi menyebut plat mobil yang sama. Kamu menyusuri kesaksian mereka sampai ke pemilik kendaraan itu.",
-  "bukti": [
-    "Empat kejadian, lima saksi.",
-    "Satu plat disebut oleh tiga saksi.",
-    "Satu saksi tidak melihat plat sama sekali."
-  ],
   "tersangka": [
     "Hendro Gunawan, pemilik Avanza",
     "Citra Dewanti, pemilik Brio",

@@ -3,11 +3,6 @@
   "number": "10",
   "title": "Dalang di Balik Layar",
   "story": "Inilah kasus penutup. Tiga petunjuk akhirnya terkumpul: daftar orang, catatan transaksi, dan kehadiran di gudang. Dengan semua yang sudah kamu pelajari, saatnya menunjuk dalang yang selama ini bersembunyi.",
-  "bukti": [
-    "Lima orang, delapan transaksi, enam catatan kehadiran.",
-    "Dua orang hadir di Gudang Utara setelah jam 22.",
-    "Satu orang punya total transaksi di atas 4000."
-  ],
   "tersangka": [
     "Darmawan, manajer",
     "Gita, staf gudang",

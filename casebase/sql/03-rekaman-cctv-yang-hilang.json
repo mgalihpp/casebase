@@ -3,11 +3,6 @@
   "number": "03",
   "title": "Rekaman CCTV yang Hilang",
   "story": "Semalam, rekaman kamera di sebuah gudang tiba-tiba terputus. Arsip penyidik jadi berantakan: ada barang bukti yang belum dicatat, catatan yang keliru, dan log kamera yang rusak. Tugasmu merapikannya sebelum penyelidikan berlanjut.",
-  "bukti": [
-    "Kamera K2 mati dua kali pada malam kejadian.",
-    "Lima barang bukti sudah tercatat di gudang.",
-    "Log kamera lain tetap aktif."
-  ],
   "tersangka": [
     "Rudi Hartono, satpam malam, jaga di pos saat K2 mati",
     "Tono Wijaya, teknisi CCTV, terakhir memeriksa kamera"

@@ -519,3 +519,60 @@ body {
   opacity: 0.5;
   cursor: not-allowed;
 }
+
+/* Bukti baru: kertas muncul, ditahan sebentar supaya terbaca, lalu masuk ke map berkas. Sekali jalan. */
+@keyframes evidence-file {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -14px) scale(0.92);
+  }
+  14% {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+  }
+  58% {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+  }
+  92% {
+    opacity: 1;
+    transform: translate(-50%, 78px) scale(0.5);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, 86px) scale(0.45);
+  }
+}
+@keyframes folder-bump {
+  0%,
+  100% {
+    transform: translateX(-50%) scale(1);
+  }
+  45% {
+    transform: translateX(-50%) scale(1.08, 0.92);
+  }
+}
+@keyframes badge-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(1.15);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+.anim-evidence-file {
+  animation: evidence-file 2.4s cubic-bezier(0.45, 0, 0.3, 1) 0.3s both;
+}
+.anim-folder-bump {
+  transform-origin: 50% 100%;
+  animation: folder-bump 0.4s ease-out 2.55s both;
+}
+.anim-badge-pop {
+  animation: badge-pop 0.35s ease-out 2.6s both;
+}

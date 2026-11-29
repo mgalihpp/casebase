@@ -3,11 +3,6 @@
   "number": "07",
   "title": "Peta Kejahatan Kota",
   "story": "Selama empat bulan, polisi mencatat jumlah kejadian di tiga wilayah kota. Kepala analis ingin tahu wilayah mana yang melonjak, kapan puncaknya, dan bagaimana trennya dari bulan ke bulan.",
-  "bukti": [
-    "Tiga wilayah, empat bulan.",
-    "Utara tertinggi di bulan ketiga.",
-    "Timur naik tajam di bulan kedua terakhir."
-  ],
   "tersangka": [
     "Wilayah Utara, tertinggi sepanjang periode",
     "Wilayah Timur, lonjakan paling cepat"

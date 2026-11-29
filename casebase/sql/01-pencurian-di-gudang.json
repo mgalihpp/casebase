@@ -3,11 +3,6 @@
   "number": "01",
   "title": "Pencurian di Gudang",
   "story": "Malam 13 Maret, brankas gudang PT Sinar Logam dibobol. Paginya, bagian keuangan menemukan sembilan transfer keluar yang tidak pernah mereka setujui. Kamu dipanggil untuk menelusuri ke mana uang itu pergi.",
-  "bukti": [
-    "Tiga nama tercatat absen malam itu.",
-    "Bayu absen, tapi kartu aksesnya dipakai pukul 23.38.",
-    "Rekening GDG-04 mengirim transfer besar setelah tengah malam."
-  ],
   "tersangka": [
     "Bayu Santoso, shift malam, punya akses gudang",
     "Rina Wijaya, shift malam, tanpa akses",

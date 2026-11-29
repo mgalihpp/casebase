@@ -15,15 +15,19 @@ function toPathNodes(
   statuses: Map<string, NodeStatus>,
   completed: Set<string>,
 ) {
-  return nodes.map((node) => ({
-    key: node.key,
-    type: node.type,
-    title: node.title ?? null,
-    topic: node.topic ?? null,
-    coins: node.coins ?? null,
-    status: statusOf(statuses, node.key),
-    claimed: node.type === "chest" && completed.has(node.key),
-  }));
+  return nodes.map((node) => {
+    const status = statusOf(statuses, node.key);
+    return {
+      key: node.key,
+      type: node.type,
+      title: node.title ?? null,
+      topic: node.topic ?? null,
+      coins: node.coins ?? null,
+      status,
+      claimed: node.type === "chest" && completed.has(node.key),
+      bukti: status === "done" ? (node.bukti ?? null) : null,
+    };
+  });
 }
 
 export const courseRouter = createTRPCRouter({

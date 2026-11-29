@@ -3,11 +3,6 @@
   "number": "06",
   "title": "Rantai Transaksi Mencurigakan",
   "story": "Uang 900 juta berpindah melewati tiga rekening hanya dalam tiga hari, dan jumlahnya nyaris tidak berkurang. Pola seperti ini mirip pencucian uang. Kamu menelusuri alirannya langkah demi langkah.",
-  "bukti": [
-    "Delapan transaksi dalam enam hari.",
-    "Tiga rekening menerima dan meneruskan nominal hampir sama.",
-    "Sisa uang bermuara ke toko kecil."
-  ],
   "tersangka": [
     "Hendra Kusuma, sumber dana",
     "PT Lintang Abadi, Yayasan Cahaya, dan Bagas Pratama, perantara",

@@ -112,14 +112,18 @@ export async function checkAnswer(
     const attempt = await openAttempt(tx, userId, caseId, nodeKey, now);
     await recordAnswer(tx, attempt.id, verdict.correct, now);
 
-    // Query terakhir tampil di berkas kasus.
-    if (answer.type === "write") {
+    // Query yang benar dicatat per misi untuk ditampilkan di berkas kasus.
+    if (answer.type === "write" && verdict.correct) {
+      const entry = { [nodeKey]: answer.query };
       await tx
         .insert(caseFile)
-        .values({ userId, caseId, lastQuery: answer.query, updatedAt: now })
+        .values({ userId, caseId, queries: entry, updatedAt: now })
         .onConflictDoUpdate({
           target: [caseFile.userId, caseFile.caseId],
-          set: { lastQuery: answer.query, updatedAt: now },
+          set: {
+            queries: sql`${caseFile.queries} || ${JSON.stringify(entry)}::jsonb`,
+            updatedAt: now,
+          },
         });
     }
 

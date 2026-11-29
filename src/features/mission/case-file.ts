@@ -4,6 +4,7 @@ import { TRPCError } from "@trpc/server";
 import { and, asc, eq, max } from "drizzle-orm";
 import { completedKeysByCase } from "@/features/course/completion";
 import {
+  caseQueries,
   countDoneNodes,
   isCaseComplete,
   pickCaseIndex,
@@ -137,7 +138,6 @@ export async function listFiles(
       status,
       doneCount,
       totalNodes,
-      lastQuery: state?.lastQuery ?? null,
       updatedAt: latest(state?.updatedAt, activity.get(content.id)),
     });
   }
@@ -183,7 +183,6 @@ export async function getFile(userId: string, caseId: string) {
   const clues = unlockedClues(
     content.body.nodes,
     completed ?? new Set(),
-    content.body.bukti ?? [],
     content.body.tersangka ?? [],
   );
 
@@ -201,7 +200,7 @@ export async function getFile(userId: string, caseId: string) {
     pinned: state?.pinned ?? false,
     archived: state?.archived ?? false,
     locked,
-    lastQuery: state?.lastQuery ?? null,
+    queries: caseQueries(content.body.nodes, state?.queries ?? {}),
     doneCount: countDoneNodes(content.body.nodes, completed ?? new Set()),
     totalNodes: content.body.nodes.length,
     updatedAt: latest(

@@ -23,6 +23,7 @@ import {
 import { keywordChips, parseTables } from "@/features/mission/keywords";
 import { xpFor } from "@/features/mission/rewards";
 import { useTRPC } from "@/trpc/client";
+import { EvidenceDrop } from "./evidence-drop";
 import {
   ContohQuery,
   LengkapiQuery,
@@ -173,6 +174,7 @@ function MissionPlay({
   const [startedAt, setStartedAt] = useState(() => Date.now());
   const [elapsed, setElapsed] = useState(0);
   const [finished, setFinished] = useState(false);
+  const [showEvidence, setShowEvidence] = useState(false);
   const [sheet, setSheet] = useState<Sheet>(null);
   const [briefing, setBriefing] = useState(() =>
     shouldShowBriefing(data.questionIndex),
@@ -225,7 +227,6 @@ function MissionPlay({
   const openedHere = data.hintsOpened[index]?.length ?? 0;
   const hearts = heartsLeft ?? data.hearts ?? HEARTS;
   const xp = Math.max(0, total * XP_PER_SOAL - hintsUsed * BIAYA_PETUNJUK);
-  const score = Math.max(0, 100 - hintsUsed * 10 - mistakes * 5);
   const accuracy = Math.round((total / Math.max(attempts, total)) * 100);
   const mood: MascotMood = result
     ? result.correct
@@ -390,10 +391,34 @@ function MissionPlay({
     );
   }
 
+  if (finished && showEvidence && data.node.bukti) {
+    return (
+      <main
+        className={`${pageClass} items-center pt-8 pb-[calc(2rem+env(safe-area-inset-bottom))] text-center`}
+      >
+        <div className="flex w-full flex-1 flex-col items-center justify-center">
+          <h1 className="font-display text-[30px] font-black anim-row-in">
+            {data.node.type === "boss" ? "Temuan penentu!" : "Temuan baru!"}
+          </h1>
+          <EvidenceDrop
+            bukti={data.node.bukti}
+            boss={data.node.type === "boss"}
+            href={`/berkas/${caseId}`}
+          />
+        </div>
+        <div className="w-full pt-8">
+          <Link href={`/belajar/${courseId}`} className={buttonPrimary}>
+            Lanjut ke misi
+          </Link>
+        </div>
+      </main>
+    );
+  }
+
   if (finished) {
     return (
       <main
-        className={`${pageClass} items-center pt-16 text-center relative isolate overflow-hidden`}
+        className={`${pageClass} items-center pt-16 pb-[calc(2rem+env(safe-area-inset-bottom))] text-center relative isolate overflow-hidden`}
       >
         <div
           aria-hidden="true"
@@ -420,20 +445,26 @@ function MissionPlay({
         >
           Misi tuntas!
         </h1>
-        <p className="mt-2 text-base text-ink-soft">
-          Ada bukti baru di berkas.
-        </p>
         <dl className="mt-6 grid w-full grid-cols-3 gap-2 rounded-2xl border-[1.5px] border-line bg-white py-3">
           <Stat label="XP" value={`+${reward?.xp ?? xp}`} delay={0.35} />
           <Stat label="Akurasi" value={`${accuracy}%`} delay={0.5} tone />
           <Stat label="Waktu" value={formatTime(elapsed)} delay={0.65} />
         </dl>
-        <p className="mt-3.5 text-sm text-ink-soft">
-          Skor {reward?.score ?? score}. Petunjuk dipakai: {hintsUsed}.
-        </p>
-        <Link href={`/belajar/${courseId}`} className={`${buttonPrimary} mt-8`}>
-          Lanjut
-        </Link>
+        <div className="mt-auto w-full pt-8">
+          {data.node.bukti ? (
+            <button
+              type="button"
+              onClick={() => setShowEvidence(true)}
+              className={buttonPrimary}
+            >
+              Lanjut
+            </button>
+          ) : (
+            <Link href={`/belajar/${courseId}`} className={buttonPrimary}>
+              Lanjut ke misi
+            </Link>
+          )}
+        </div>
       </main>
     );
   }

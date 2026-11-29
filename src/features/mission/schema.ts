@@ -2,6 +2,7 @@ import {
   boolean,
   index,
   integer,
+  jsonb,
   pgTable,
   primaryKey,
   text,
@@ -156,7 +157,11 @@ export const caseFile = pgTable(
     pinned: boolean("pinned").notNull().default(false),
     archived: boolean("archived").notNull().default(false),
     deleted: boolean("deleted").notNull().default(false),
-    lastQuery: text("last_query"),
+    // Query benar terakhir per misi, dengan kunci node.
+    queries: jsonb("queries")
+      .$type<Record<string, string>>()
+      .notNull()
+      .default({}),
     updatedAt: timestamp("updated_at").defaultNow().notNull(),
   },
   (table) => [primaryKey({ columns: [table.userId, table.caseId] })],

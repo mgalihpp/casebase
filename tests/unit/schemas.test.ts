@@ -26,7 +26,6 @@ const validBody = {
 describe("caseBodySchema", () => {
   it("menerima dokumen kasus yang valid dan mengisi default", () => {
     const parsed = caseBodySchema.parse(validBody);
-    expect(parsed.bukti).toEqual([]);
     expect(parsed.tersangka).toEqual([]);
   });
 

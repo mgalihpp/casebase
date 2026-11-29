@@ -3,11 +3,6 @@
   "number": "04",
   "title": "Tersangka Tanpa Alibi",
   "story": "Tujuh orang terlihat di sekitar lokasi saat kejadian. Polisi sudah mencatat alibi mereka, tapi ada yang alibinya lemah dan ada yang tidak punya alibi sama sekali. Kamu diminta menemukan celah itu.",
-  "bukti": [
-    "Tujuh tersangka tercatat.",
-    "Lima alibi diambil, dua di antaranya tanpa saksi.",
-    "Dua tersangka tidak punya catatan alibi."
-  ],
   "tersangka": [
     "Lina Marlina, akuntan, tidak punya alibi",
     "Dedi Kurniawan, pedagang, tidak punya alibi",

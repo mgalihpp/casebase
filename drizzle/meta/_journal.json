@@ -50,6 +50,20 @@
       "when": 1795842767706,
       "tag": "0006_sprint3_4_posisi_soal",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1795924649251,
+      "tag": "0007_berkas_query_per_misi",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1795924656825,
+      "tag": "0008_hapus_query_terakhir",
+      "breakpoints": true
     }
   ]
 }

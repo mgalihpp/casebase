@@ -48,6 +48,24 @@ function CheckIcon({ size, stroke = 3 }: IconProps) {
   );
 }
 
+function PaperclipIcon({ size, stroke = 2.4 }: IconProps) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width={size}
+      height={size}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={stroke}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M21 11.5l-8.6 8.6a5 5 0 0 1-7.1-7.1l8.6-8.6a3.3 3.3 0 0 1 4.7 4.7l-8.6 8.6a1.7 1.7 0 0 1-2.4-2.4l7.9-7.9" />
+    </svg>
+  );
+}
+
 function StarIcon({ size }: IconProps) {
   return (
     <svg
@@ -723,9 +741,18 @@ export function LearnScreen({ courseId }: Props) {
                       type="button"
                       onClick={() => setSelectedNode({ caseId, key: node.key })}
                       aria-haspopup="dialog"
-                      aria-label={`${label}, ${statusLabel(node.status)}`}
+                      aria-label={`${label}, ${statusLabel(node.status)}${node.bukti ? ", ada bukti tercatat" : ""}`}
                       className="relative block rounded-full"
                     >
+                      {node.bukti ? (
+                        <span
+                          aria-hidden="true"
+                          className="absolute left-[calc(100%-10px)] -top-1.5 z-[1] flex -rotate-6 items-center gap-1 rounded-lg border-[1.5px] border-[#A5D8E6] bg-[#E6F6FA] px-1.5 py-1 font-display text-[11px] font-black tracking-[0.08em] text-[#0E7490] shadow-[0_2px_0_#A5D8E6]"
+                        >
+                          <PaperclipIcon size={13} />
+                          BUKTI
+                        </span>
+                      ) : null}
                       <span
                         className={`relative grid h-[66px] w-[72px] place-items-center rounded-full transition active:translate-y-1 ${isCurrent ? "node-breathe" : ""}`}
                         style={nodeStyle(node.status, isChest)}
@@ -1101,6 +1128,23 @@ function NodeDetail({
           ? "Kamu sudah menuntaskan misi ini. Ulangi kapan saja untuk latihan."
           : "Selesaikan misi ini untuk menambah bukti ke berkasmu."}
       </p>
+      {node.bukti ? (
+        <Link
+          href={`/berkas/${caseId}`}
+          onClick={onClose}
+          className="mt-3 flex items-start gap-3 rounded-2xl border-[1.5px] border-[#A5D8E6] bg-[#E6F6FA] p-3"
+        >
+          <span className="grid h-9 w-9 flex-none place-items-center rounded-xl bg-white text-[#0E7490]">
+            <PaperclipIcon size={20} stroke={2.2} />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block font-display text-[13px] font-black text-[#0E7490]">
+              Lampiran bukti · tercatat di berkas
+            </span>
+            <span className="block text-[15px] leading-snug">{node.bukti}</span>
+          </span>
+        </Link>
+      ) : null}
       <div className="mt-3 flex flex-wrap gap-2">
         <span className="rounded-full bg-[#FEF3C7] px-2.5 py-1.5 text-[13px] font-semibold text-[#78350F]">
           {xp}
@@ -1118,12 +1162,14 @@ function NodeDetail({
 }
 
 function ChestReward({ coins, claimed }: { coins: number; claimed: boolean }) {
+  const [claimedOnMount] = useState(claimed);
+  const justClaimed = claimed && !claimedOnMount;
   return (
     <div className="mt-3 flex items-center justify-center gap-5 rounded-2xl bg-app py-5">
       <GiftChest claimed={claimed} />
       <span
         key={claimed ? "claimed" : "open"}
-        className={`flex items-center gap-1.5 font-display text-[32px] font-black leading-none ${claimed ? "anim-pop-in text-[#D97706]" : "text-ink-soft"}`}
+        className={`relative z-[1] flex items-center gap-1.5 font-display text-[32px] font-black leading-none ${claimed ? "text-[#D97706]" : "text-ink-soft"} ${justClaimed ? "gift-reward-out" : ""}`}
       >
         <CoinIcon size={32} />+{coins}
       </span>
