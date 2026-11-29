@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="public/logo.svg" alt="Logo SQL Quest" width="128" />
+
 # 🕵️ SQL Quest (CaseBase)
 
 **Belajar SQL dengan memecahkan kasus detektif.**
