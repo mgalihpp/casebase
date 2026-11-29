@@ -3,16 +3,12 @@
   "number": "04",
   "title": "Tersangka Tanpa Alibi",
   "story": "Tujuh orang terlihat di sekitar lokasi saat kejadian. Polisi sudah mencatat alibi mereka, tapi ada yang alibinya lemah dan ada yang tidak punya alibi sama sekali. Kamu diminta menemukan celah itu.",
-  "bukti": [
-    "Tujuh tersangka tercatat.",
-    "Lima alibi diambil, dua di antaranya tanpa saksi.",
-    "Dua tersangka tidak punya catatan alibi."
-  ],
   "tersangka": [
     "Lina Marlina, akuntan, tidak punya alibi",
     "Dedi Kurniawan, pedagang, tidak punya alibi",
     "Joko Santoso dan Putri Ayu, alibi tanpa saksi"
   ],
+  "kesimpulan": "Pelaku belum ditetapkan, tetapi daftar yang perlu diperiksa sudah menyempit menjadi empat orang. Lina Marlina dan Dedi Kurniawan tidak punya alibi sama sekali, sedangkan Joko Santoso dan Putri Ayu punya alibi tanpa saksi. Rudi Hartono, Maya Sari, dan Tono Wijaya beralibi dengan saksi.",
   "seed": "CREATE TABLE tersangka (id INTEGER, nama TEXT, pekerjaan TEXT); INSERT INTO tersangka VALUES (1,'Rudi Hartono','Satpam'), (2,'Maya Sari','Kasir'), (3,'Joko Santoso','Sopir'), (4,'Lina Marlina','Akuntan'), (5,'Tono Wijaya','Teknisi'), (6,'Putri Ayu','Resepsionis'), (7,'Dedi Kurniawan','Pedagang'); CREATE TABLE alibi (id INTEGER, tersangka_id INTEGER, tempat TEXT, saksi TEXT); INSERT INTO alibi VALUES (1,1,'Pos jaga','Anto'), (2,2,'Toko roti','Bu Siti'), (3,3,'Terminal',NULL), (4,5,'Bengkel','Pak Hasan'), (5,6,'Rumah',NULL);",
   "nodes": [
     {
@@ -22,7 +18,35 @@
       "topic": "NULL",
       "bukti": "Daftar alibi tanpa saksi",
       "cerita": "Alibi tanpa saksi sulit dibuktikan. Kita cari alibi yang kolom saksinya kosong.",
-      "pelajaran": "Nilai kosong di database disebut NULL. Untuk mencarinya, pakai IS NULL, bukan = NULL."
+      "pelajaran": "Nilai kosong di database disebut NULL. Untuk mencarinya, pakai IS NULL, bukan = NULL.",
+      "contoh": {
+        "bagian": [
+          {
+            "kode": "SELECT tempat, saksi",
+            "arti": "Memilih kolom tempat dan saksi."
+          },
+          {
+            "kode": "FROM alibi",
+            "arti": "Data diambil dari tabel alibi."
+          },
+          {
+            "kode": "WHERE saksi",
+            "arti": "Menyaring baris berdasarkan kolom saksi."
+          },
+          {
+            "kode": "IS NOT NULL",
+            "arti": "Hanya baris yang saksinya terisi. Kebalikannya adalah IS NULL."
+          }
+        ],
+        "hasil": {
+          "columns": ["tempat", "saksi"],
+          "rows": [
+            ["Pos jaga", "Anto"],
+            ["Toko roti", "Bu Siti"],
+            ["Bengkel", "Pak Hasan"]
+          ]
+        }
+      }
     },
     {
       "key": "n2",
@@ -31,7 +55,39 @@
       "topic": "JOIN",
       "bukti": "Tempat alibi tiap tersangka",
       "cerita": "Kita cocokkan setiap tersangka dengan tempat alibinya.",
-      "pelajaran": "JOIN hanya menampilkan baris yang punya pasangan di kedua tabel. Tersangka tanpa alibi tidak akan muncul."
+      "pelajaran": "JOIN hanya menampilkan baris yang punya pasangan di kedua tabel. Tersangka tanpa alibi tidak akan muncul.",
+      "contoh": {
+        "bagian": [
+          {
+            "kode": "SELECT pekerjaan, saksi",
+            "arti": "Mengambil pekerjaan dari tabel tersangka dan saksi dari tabel alibi."
+          },
+          {
+            "kode": "FROM tersangka",
+            "arti": "Tabel pertama adalah tersangka."
+          },
+          {
+            "kode": "JOIN alibi",
+            "arti": "Menggabungkan tiap tersangka dengan alibinya."
+          },
+          {
+            "kode": "ON alibi.tersangka_id = tersangka.id",
+            "arti": "Baris dipasangkan jika tersangka_id sama dengan id tersangka."
+          },
+          {
+            "kode": "WHERE saksi IS NOT NULL",
+            "arti": "Hanya alibi yang punya saksi."
+          }
+        ],
+        "hasil": {
+          "columns": ["pekerjaan", "saksi"],
+          "rows": [
+            ["Satpam", "Anto"],
+            ["Kasir", "Bu Siti"],
+            ["Teknisi", "Pak Hasan"]
+          ]
+        }
+      }
     },
     {
       "key": "n3",
@@ -40,7 +96,40 @@
       "topic": "LEFT JOIN",
       "bukti": "Daftar lengkap tersangka dan alibinya",
       "cerita": "Daftar tadi belum lengkap, karena tersangka tanpa alibi tidak muncul. Kita tampilkan semuanya.",
-      "pelajaran": "LEFT JOIN mempertahankan semua baris dari tabel kiri. Kalau tidak ada pasangannya, kolom dari tabel kanan berisi NULL."
+      "pelajaran": "LEFT JOIN mempertahankan semua baris dari tabel kiri. Kalau tidak ada pasangannya, kolom dari tabel kanan berisi NULL.",
+      "contoh": {
+        "bagian": [
+          {
+            "kode": "SELECT pekerjaan, tempat",
+            "arti": "Memilih pekerjaan tersangka dan tempat alibinya."
+          },
+          {
+            "kode": "FROM tersangka",
+            "arti": "Tersangka menjadi tabel kiri."
+          },
+          {
+            "kode": "LEFT JOIN alibi",
+            "arti": "Semua tersangka tetap muncul, walau tidak punya alibi."
+          },
+          {
+            "kode": "ON alibi.tersangka_id = tersangka.id",
+            "arti": "Aturan untuk memasangkan tersangka dengan alibinya."
+          },
+          {
+            "kode": "WHERE tersangka.id <= 4",
+            "arti": "Hanya empat tersangka pertama, supaya hasilnya ringkas."
+          }
+        ],
+        "hasil": {
+          "columns": ["pekerjaan", "tempat"],
+          "rows": [
+            ["Satpam", "Pos jaga"],
+            ["Kasir", "Toko roti"],
+            ["Sopir", "Terminal"],
+            ["Akuntan", null]
+          ]
+        }
+      }
     },
     {
       "key": "n4",
@@ -54,7 +143,35 @@
       "topic": "LEFT JOIN dan IS NULL",
       "bukti": "Tersangka yang tidak punya alibi",
       "cerita": "Sekarang kita pisahkan tersangka yang sama sekali tidak punya catatan alibi.",
-      "pelajaran": "Setelah LEFT JOIN, baris tanpa pasangan punya NULL di kolom tabel kanan. Saring dengan WHERE alibi.id IS NULL."
+      "pelajaran": "Setelah LEFT JOIN, baris tanpa pasangan punya NULL di kolom tabel kanan. Saring dengan WHERE alibi.id IS NULL.",
+      "contoh": {
+        "bagian": [
+          {
+            "kode": "SELECT COUNT(*) AS tanpa_alibi",
+            "arti": "Menghitung baris yang tersisa, hasilnya diberi nama tanpa_alibi."
+          },
+          {
+            "kode": "FROM tersangka",
+            "arti": "Tersangka menjadi tabel kiri."
+          },
+          {
+            "kode": "LEFT JOIN alibi",
+            "arti": "Semua tersangka dipertahankan, walau tidak punya alibi."
+          },
+          {
+            "kode": "ON alibi.tersangka_id = tersangka.id",
+            "arti": "Memasangkan tersangka dengan alibinya."
+          },
+          {
+            "kode": "WHERE alibi.id IS NULL",
+            "arti": "Kolom alibi kosong (NULL) artinya tersangka itu tidak dapat pasangan alibi."
+          }
+        ],
+        "hasil": {
+          "columns": ["tanpa_alibi"],
+          "rows": [[2]]
+        }
+      }
     },
     {
       "key": "n6",
@@ -88,18 +205,8 @@
       "node": "n1",
       "type": "susun",
       "prompt": "Susun query yang mencari alibi tanpa saksi.",
-      "pieces": [
-        "SELECT * FROM alibi",
-        "WHERE",
-        "saksi",
-        "IS NULL"
-      ],
-      "answer": [
-        "SELECT * FROM alibi",
-        "WHERE",
-        "saksi",
-        "IS NULL"
-      ],
+      "pieces": ["IS NULL", "saksi", "WHERE", "SELECT * FROM alibi"],
+      "answer": ["SELECT * FROM alibi", "WHERE", "saksi", "IS NULL"],
       "hints": [
         "Mulai dengan SELECT * FROM alibi.",
         "Lanjutkan dengan WHERE dan nama kolom.",
@@ -111,13 +218,8 @@
       "node": "n1",
       "type": "write",
       "prompt": "Tampilkan alibi yang tidak punya saksi.",
-      "boleh": [
-        "SELECT"
-      ],
-      "wajib": [
-        "WHERE",
-        "IS NULL"
-      ],
+      "boleh": ["SELECT"],
+      "wajib": ["WHERE", "IS NULL"],
       "aturanKolom": "minimal",
       "answer": "SELECT * FROM alibi WHERE saksi IS NULL",
       "pemeriksa": null,
@@ -132,47 +234,17 @@
       "node": "n2",
       "type": "tebak",
       "prompt": "Ketuk tersangka yang akan muncul di hasil JOIN biasa dengan tabel alibi.",
-      "columns": [
-        "id",
-        "nama"
-      ],
+      "columns": ["id", "nama"],
       "rows": [
-        [
-          1,
-          "Rudi Hartono"
-        ],
-        [
-          2,
-          "Maya Sari"
-        ],
-        [
-          3,
-          "Joko Santoso"
-        ],
-        [
-          4,
-          "Lina Marlina"
-        ],
-        [
-          5,
-          "Tono Wijaya"
-        ],
-        [
-          6,
-          "Putri Ayu"
-        ],
-        [
-          7,
-          "Dedi Kurniawan"
-        ]
+        [1, "Rudi Hartono"],
+        [2, "Maya Sari"],
+        [3, "Joko Santoso"],
+        [4, "Lina Marlina"],
+        [5, "Tono Wijaya"],
+        [6, "Putri Ayu"],
+        [7, "Dedi Kurniawan"]
       ],
-      "answer": [
-        0,
-        1,
-        2,
-        4,
-        5
-      ],
+      "answer": [0, 1, 2, 4, 5],
       "hints": [
         "JOIN biasa hanya memuat baris yang punya pasangan.",
         "Cari id yang ada di kolom tersangka_id tabel alibi.",
@@ -182,14 +254,24 @@
     },
     {
       "node": "n2",
+      "type": "lengkapi",
+      "prompt": "Lengkapi query untuk menampilkan nama tersangka dan saksi alibinya.",
+      "template": "SELECT nama, saksi FROM tersangka ___ alibi ___ alibi.tersangka_id = tersangka.id",
+      "bank": ["JOIN", "ON", "ORDER BY", "FROM", "AND"],
+      "answer": [0, 1],
+      "hints": [
+        "Tabel kedua disambung dengan kata kunci penggabung.",
+        "Kata kunci itu adalah JOIN.",
+        "Kolom yang dicocokkan ditulis setelah ON."
+      ],
+      "explanation": "JOIN menyambung tabel kedua, ON menyebut kolom yang harus sama."
+    },
+    {
+      "node": "n2",
       "type": "write",
       "prompt": "Tampilkan nama tersangka beserta tempat alibinya, hanya untuk yang punya alibi.",
-      "boleh": [
-        "SELECT"
-      ],
-      "wajib": [
-        "JOIN"
-      ],
+      "boleh": ["SELECT"],
+      "wajib": ["JOIN"],
       "aturanKolom": "minimal",
       "answer": "SELECT nama, tempat FROM tersangka JOIN alibi ON alibi.tersangka_id = tersangka.id",
       "pemeriksa": null,
@@ -202,13 +284,26 @@
     },
     {
       "node": "n3",
+      "type": "pilih",
+      "prompt": "Ada 7 tersangka dan 5 alibi, satu alibi per orang. Berapa baris hasil tersangka LEFT JOIN alibi?",
+      "options": ["5", "7", "12", "2"],
+      "answerIndex": 1,
+      "hints": [
+        "LEFT JOIN menjaga semua baris tabel kiri.",
+        "Tabel kirinya adalah tersangka.",
+        "Tiap tersangka punya paling banyak satu alibi."
+      ],
+      "explanation": "Semua 7 tersangka tetap tampil. Yang tidak punya alibi mendapat NULL di kolom alibi."
+    },
+    {
+      "node": "n3",
       "type": "susun",
       "prompt": "Susun query yang menampilkan semua tersangka, termasuk yang belum punya alibi.",
       "pieces": [
-        "SELECT nama, tempat",
-        "FROM tersangka",
+        "ON alibi.tersangka_id = tersangka.id",
         "LEFT JOIN alibi",
-        "ON alibi.tersangka_id = tersangka.id"
+        "FROM tersangka",
+        "SELECT nama, tempat"
       ],
       "answer": [
         "SELECT nama, tempat",
@@ -227,12 +322,8 @@
       "node": "n3",
       "type": "write",
       "prompt": "Tampilkan semua tersangka beserta tempat alibinya, termasuk yang tidak punya alibi.",
-      "boleh": [
-        "SELECT"
-      ],
-      "wajib": [
-        "LEFT JOIN"
-      ],
+      "boleh": ["SELECT"],
+      "wajib": ["LEFT JOIN"],
       "aturanKolom": "minimal",
       "answer": "SELECT nama, tempat FROM tersangka LEFT JOIN alibi ON alibi.tersangka_id = tersangka.id",
       "pemeriksa": null,
@@ -256,12 +347,7 @@
         "= NULL"
       ],
       "wrongIndex": 5,
-      "options": [
-        "IS NULL",
-        "== NULL",
-        "EQUALS NULL",
-        "IS EMPTY"
-      ],
+      "options": ["IS NULL", "== NULL", "EQUALS NULL", "IS EMPTY"],
       "fixIndex": 0,
       "hints": [
         "NULL bukan nilai biasa.",
@@ -272,15 +358,24 @@
     },
     {
       "node": "n5",
+      "type": "lengkapi",
+      "prompt": "Lengkapi query untuk menampilkan pekerjaan tersangka yang tidak punya alibi.",
+      "template": "SELECT pekerjaan FROM tersangka ___ alibi ON alibi.tersangka_id = tersangka.id WHERE alibi.tempat ___",
+      "bank": ["LEFT JOIN", "JOIN", "IS NULL", "= NULL", "IS NOT NULL"],
+      "answer": [0, 2],
+      "hints": [
+        "Tersangka tanpa alibi harus tetap ikut dulu.",
+        "JOIN biasa membuang mereka, jadi pakai LEFT JOIN.",
+        "Kolom kosong diperiksa dengan IS NULL."
+      ],
+      "explanation": "LEFT JOIN menjaga semua tersangka, lalu IS NULL menyisakan yang tidak punya pasangan."
+    },
+    {
+      "node": "n5",
       "type": "write",
       "prompt": "Tampilkan nama tersangka yang tidak punya alibi sama sekali.",
-      "boleh": [
-        "SELECT"
-      ],
-      "wajib": [
-        "LEFT JOIN",
-        "IS NULL"
-      ],
+      "boleh": ["SELECT"],
+      "wajib": ["LEFT JOIN", "IS NULL"],
       "aturanKolom": "minimal",
       "answer": "SELECT nama FROM tersangka LEFT JOIN alibi ON alibi.tersangka_id = tersangka.id WHERE alibi.id IS NULL",
       "pemeriksa": null,
@@ -295,14 +390,8 @@
       "node": "n6",
       "type": "write",
       "prompt": "Tampilkan nama tersangka yang tidak punya alibi atau alibinya tidak punya saksi.",
-      "boleh": [
-        "SELECT"
-      ],
-      "wajib": [
-        "LEFT JOIN",
-        "IS NULL",
-        "OR"
-      ],
+      "boleh": ["SELECT"],
+      "wajib": ["LEFT JOIN", "IS NULL", "OR"],
       "aturanKolom": "minimal",
       "answer": "SELECT nama FROM tersangka LEFT JOIN alibi ON alibi.tersangka_id = tersangka.id WHERE alibi.id IS NULL OR alibi.saksi IS NULL",
       "pemeriksa": null,

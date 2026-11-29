@@ -3,15 +3,11 @@
   "number": "07",
   "title": "Peta Kejahatan Kota",
   "story": "Selama empat bulan, polisi mencatat jumlah kejadian di tiga wilayah kota. Kepala analis ingin tahu wilayah mana yang melonjak, kapan puncaknya, dan bagaimana trennya dari bulan ke bulan.",
-  "bukti": [
-    "Tiga wilayah, empat bulan.",
-    "Utara tertinggi di bulan ketiga.",
-    "Timur naik tajam di bulan kedua terakhir."
-  ],
   "tersangka": [
     "Wilayah Utara, tertinggi sepanjang periode",
     "Wilayah Timur, lonjakan paling cepat"
   ],
+  "kesimpulan": "Kasus ini tidak mencari pelaku, melainkan pola. Utara memuncak di bulan ketiga (21 kejadian), Selatan di bulan keempat (14), dan Timur di bulan keempat (19). Timur naik paling cepat dan belum berhenti, jadi wilayah itu yang perlu diawasi lebih dulu.",
   "seed": "CREATE TABLE kejadian (id INTEGER, wilayah TEXT, bulan INTEGER, jumlah INTEGER); INSERT INTO kejadian VALUES (1,'Utara',1,12), (2,'Utara',2,15), (3,'Utara',3,21), (4,'Utara',4,18), (5,'Selatan',1,9), (6,'Selatan',2,11), (7,'Selatan',3,8), (8,'Selatan',4,14), (9,'Timur',1,5), (10,'Timur',2,7), (11,'Timur',3,13), (12,'Timur',4,19);",
   "nodes": [
     {
@@ -21,7 +17,39 @@
       "topic": "ROW_NUMBER",
       "bukti": "Urutan bulan paling rawan",
       "cerita": "Kita mulai dengan menyusun semua catatan, dari bulan yang paling rawan.",
-      "pelajaran": "ROW_NUMBER() memberi nomor urut pada setiap baris. OVER (ORDER BY ...) menentukan urutan penomorannya."
+      "pelajaran": "ROW_NUMBER() memberi nomor urut pada setiap baris. OVER (ORDER BY ...) menentukan urutan penomorannya.",
+      "contoh": {
+        "bagian": [
+          {
+            "kode": "SELECT bulan, jumlah,",
+            "arti": "Memilih kolom bulan dan jumlah untuk ditampilkan."
+          },
+          {
+            "kode": "ROW_NUMBER()",
+            "arti": "Fungsi yang memberi nomor 1, 2, 3, dan seterusnya pada tiap baris."
+          },
+          {
+            "kode": "OVER (ORDER BY jumlah) AS nomor",
+            "arti": "Nomor diberikan dari jumlah terkecil, hasilnya diberi nama kolom nomor."
+          },
+          {
+            "kode": "FROM kejadian",
+            "arti": "Data diambil dari tabel kejadian."
+          },
+          {
+            "kode": "WHERE wilayah = 'Timur'",
+            "arti": "Hanya catatan wilayah Timur yang dinomori."
+          },
+          {
+            "kode": "ORDER BY nomor",
+            "arti": "Hasil ditampilkan urut menurut nomornya."
+          }
+        ],
+        "hasil": {
+          "columns": ["bulan", "jumlah", "nomor"],
+          "rows": [[1, 5, 1], [2, 7, 2], [3, 13, 3], [4, 19, 4]]
+        }
+      }
     },
     {
       "key": "n2",
@@ -30,7 +58,47 @@
       "topic": "RANK dan PARTITION BY",
       "bukti": "Peringkat bulan di tiap wilayah",
       "cerita": "Setiap wilayah punya polanya sendiri. Kita beri peringkat bulan di dalam tiap wilayah.",
-      "pelajaran": "PARTITION BY membagi baris per kelompok, lalu RANK() memberi peringkat di dalam tiap kelompok tanpa menggabungkan barisnya."
+      "pelajaran": "PARTITION BY membagi baris per kelompok, lalu RANK() memberi peringkat di dalam tiap kelompok tanpa menggabungkan barisnya.",
+      "contoh": {
+        "bagian": [
+          {
+            "kode": "SELECT bulan, wilayah, jumlah,",
+            "arti": "Memilih kolom bulan, wilayah, dan jumlah."
+          },
+          {
+            "kode": "RANK() OVER (",
+            "arti": "Memberi peringkat; jumlah yang sama mendapat peringkat yang sama."
+          },
+          {
+            "kode": "PARTITION BY bulan",
+            "arti": "Peringkat dihitung ulang dari 1 untuk setiap bulan."
+          },
+          {
+            "kode": "ORDER BY jumlah DESC) AS posisi",
+            "arti": "Jumlah terbesar mendapat posisi 1, hasilnya diberi nama posisi."
+          },
+          {
+            "kode": "FROM kejadian",
+            "arti": "Data diambil dari tabel kejadian."
+          },
+          {
+            "kode": "WHERE bulan = 1",
+            "arti": "Hanya catatan bulan pertama yang ditampilkan."
+          },
+          {
+            "kode": "ORDER BY posisi",
+            "arti": "Hasil diurutkan menurut posisinya."
+          }
+        ],
+        "hasil": {
+          "columns": ["bulan", "wilayah", "jumlah", "posisi"],
+          "rows": [
+            [1, "Utara", 12, 1],
+            [1, "Selatan", 9, 2],
+            [1, "Timur", 5, 3]
+          ]
+        }
+      }
     },
     {
       "key": "n3",
@@ -39,7 +107,39 @@
       "topic": "SUM OVER",
       "bukti": "Total kejadian berjalan per wilayah",
       "cerita": "Analis ingin melihat jumlah kejadian yang terus bertambah dari bulan ke bulan.",
-      "pelajaran": "SUM() OVER (... ORDER BY bulan) menjumlahkan dari baris pertama sampai baris saat ini. Hasilnya disebut total berjalan."
+      "pelajaran": "SUM() OVER (... ORDER BY bulan) menjumlahkan dari baris pertama sampai baris saat ini. Hasilnya disebut total berjalan.",
+      "contoh": {
+        "bagian": [
+          {
+            "kode": "SELECT bulan, jumlah,",
+            "arti": "Memilih kolom bulan dan jumlah."
+          },
+          {
+            "kode": "SUM(jumlah)",
+            "arti": "Menjumlahkan kolom jumlah."
+          },
+          {
+            "kode": "OVER (ORDER BY bulan) AS total_jalan",
+            "arti": "Dijumlah dari bulan pertama sampai bulan baris itu, hasilnya diberi nama total_jalan."
+          },
+          {
+            "kode": "FROM kejadian",
+            "arti": "Data diambil dari tabel kejadian."
+          },
+          {
+            "kode": "WHERE wilayah = 'Selatan'",
+            "arti": "Hanya catatan wilayah Selatan yang dijumlah."
+          },
+          {
+            "kode": "ORDER BY bulan",
+            "arti": "Hasil diurutkan dari bulan pertama."
+          }
+        ],
+        "hasil": {
+          "columns": ["bulan", "jumlah", "total_jalan"],
+          "rows": [[1, 9, 9], [2, 11, 20], [3, 8, 28], [4, 14, 42]]
+        }
+      }
     },
     {
       "key": "n4",
@@ -53,7 +153,39 @@
       "topic": "LAG",
       "bukti": "Perubahan kejadian dari bulan ke bulan",
       "cerita": "Lonjakan terlihat dari selisih dengan bulan sebelumnya. Kita hitung perubahan tiap bulan.",
-      "pelajaran": "LAG() mengambil nilai dari baris sebelumnya. Bulan pertama tidak punya pembanding, jadi hasilnya NULL."
+      "pelajaran": "LAG() mengambil nilai dari baris sebelumnya. Bulan pertama tidak punya pembanding, jadi hasilnya NULL.",
+      "contoh": {
+        "bagian": [
+          {
+            "kode": "SELECT bulan, jumlah,",
+            "arti": "Memilih kolom bulan dan jumlah."
+          },
+          {
+            "kode": "LAG(jumlah)",
+            "arti": "Mengambil nilai jumlah dari baris sebelumnya."
+          },
+          {
+            "kode": "OVER (ORDER BY bulan) AS bulan_lalu",
+            "arti": "Baris sebelumnya ditentukan menurut urutan bulan, hasilnya diberi nama bulan_lalu."
+          },
+          {
+            "kode": "FROM kejadian",
+            "arti": "Data diambil dari tabel kejadian."
+          },
+          {
+            "kode": "WHERE wilayah = 'Utara'",
+            "arti": "Hanya catatan wilayah Utara yang dipakai."
+          },
+          {
+            "kode": "ORDER BY bulan",
+            "arti": "Hasil diurutkan dari bulan pertama."
+          }
+        ],
+        "hasil": {
+          "columns": ["bulan", "jumlah", "bulan_lalu"],
+          "rows": [[1, 12, null], [2, 15, 12], [3, 21, 15], [4, 18, 21]]
+        }
+      }
     },
     {
       "key": "n6",
@@ -88,10 +220,10 @@
       "type": "susun",
       "prompt": "Susun query yang memberi nomor urut kejadian dari yang terbanyak.",
       "pieces": [
-        "SELECT wilayah, bulan, jumlah,",
-        "ROW_NUMBER() OVER",
+        "FROM kejadian",
         "(ORDER BY jumlah DESC) AS urutan",
-        "FROM kejadian"
+        "ROW_NUMBER() OVER",
+        "SELECT wilayah, bulan, jumlah,"
       ],
       "answer": [
         "SELECT wilayah, bulan, jumlah,",
@@ -110,12 +242,8 @@
       "node": "n1",
       "type": "write",
       "prompt": "Tampilkan wilayah, bulan, jumlah, dan kolom urutan: nomor urut baris dari jumlah terbesar ke terkecil.",
-      "boleh": [
-        "SELECT"
-      ],
-      "wajib": [
-        "OVER"
-      ],
+      "boleh": ["SELECT"],
+      "wajib": ["OVER"],
       "aturanKolom": "minimal",
       "answer": "SELECT wilayah, bulan, jumlah, ROW_NUMBER() OVER (ORDER BY jumlah DESC) AS urutan FROM kejadian",
       "pemeriksa": null,
@@ -130,12 +258,7 @@
       "node": "n2",
       "type": "pilih",
       "prompt": "RANK() OVER (PARTITION BY wilayah ORDER BY jumlah DESC). Siapa yang peringkat 1 di wilayah Selatan?",
-      "options": [
-        "Bulan 1 (9)",
-        "Bulan 3 (8)",
-        "Bulan 4 (14)",
-        "Bulan 2 (11)"
-      ],
+      "options": ["Bulan 1 (9)", "Bulan 3 (8)", "Bulan 4 (14)", "Bulan 2 (11)"],
       "answerIndex": 2,
       "hints": [
         "PARTITION BY menghitung peringkat terpisah per wilayah.",
@@ -146,15 +269,24 @@
     },
     {
       "node": "n2",
+      "type": "lengkapi",
+      "prompt": "Lengkapi query yang memberi peringkat bulan paling sepi (jumlah terkecil) di tiap wilayah.",
+      "template": "SELECT wilayah, bulan, jumlah, RANK() OVER (___ wilayah ORDER BY jumlah ___) AS sepi FROM kejadian",
+      "bank": ["PARTITION BY", "GROUP BY", "ASC", "DESC", "WHERE"],
+      "answer": [0, 2],
+      "hints": [
+        "Peringkat harus dihitung terpisah untuk tiap wilayah.",
+        "Di dalam OVER, kelompok dibuat dengan PARTITION BY, bukan GROUP BY.",
+        "Paling sepi berarti jumlah terkecil dulu, jadi ORDER BY jumlah ASC."
+      ],
+      "explanation": "PARTITION BY wilayah memisahkan peringkat per wilayah, dan ASC membuat jumlah terkecil mendapat peringkat 1."
+    },
+    {
+      "node": "n2",
       "type": "write",
       "prompt": "Tampilkan wilayah, bulan, jumlah, dan kolom peringkat: peringkat jumlah kejadian di dalam tiap wilayah, dari terbanyak.",
-      "boleh": [
-        "SELECT"
-      ],
-      "wajib": [
-        "OVER",
-        "PARTITION BY"
-      ],
+      "boleh": ["SELECT"],
+      "wajib": ["OVER", "PARTITION BY"],
       "aturanKolom": "minimal",
       "answer": "SELECT wilayah, bulan, jumlah, RANK() OVER (PARTITION BY wilayah ORDER BY jumlah DESC) AS peringkat FROM kejadian",
       "pemeriksa": null,
@@ -167,14 +299,27 @@
     },
     {
       "node": "n3",
+      "type": "pilih",
+      "prompt": "Jumlah kejadian Timur per bulan adalah 5, 7, 13, 19. Berapa SUM(jumlah) OVER (ORDER BY bulan) di bulan 3?",
+      "options": ["13", "25", "44", "20"],
+      "answerIndex": 1,
+      "hints": [
+        "Total berjalan menjumlah dari bulan pertama.",
+        "Bulan 3 berarti bulan 1, 2, dan 3 ikut dijumlah.",
+        "5 + 7 + 13."
+      ],
+      "explanation": "Total berjalan di bulan 3 adalah 5 + 7 + 13 = 25."
+    },
+    {
+      "node": "n3",
       "type": "susun",
       "prompt": "Susun query yang menghitung kejadian kumulatif per wilayah dari bulan ke bulan.",
       "pieces": [
-        "SELECT wilayah, bulan,",
-        "SUM(jumlah) OVER",
-        "(PARTITION BY wilayah ORDER BY bulan)",
+        "FROM kejadian",
         "AS kumulatif",
-        "FROM kejadian"
+        "(PARTITION BY wilayah ORDER BY bulan)",
+        "SUM(jumlah) OVER",
+        "SELECT wilayah, bulan,"
       ],
       "answer": [
         "SELECT wilayah, bulan,",
@@ -194,13 +339,8 @@
       "node": "n3",
       "type": "write",
       "prompt": "Tampilkan wilayah, bulan, dan kolom kumulatif: jumlah kejadian yang dijumlah dari bulan pertama sampai bulan itu, per wilayah.",
-      "boleh": [
-        "SELECT"
-      ],
-      "wajib": [
-        "OVER",
-        "PARTITION BY"
-      ],
+      "boleh": ["SELECT"],
+      "wajib": ["OVER", "PARTITION BY"],
       "aturanKolom": "minimal",
       "answer": "SELECT wilayah, bulan, SUM(jumlah) OVER (PARTITION BY wilayah ORDER BY bulan) AS kumulatif FROM kejadian",
       "pemeriksa": null,
@@ -215,12 +355,7 @@
       "node": "n5",
       "type": "pilih",
       "prompt": "LAG(jumlah) OVER (PARTITION BY wilayah ORDER BY bulan) untuk Utara bulan 1 menghasilkan apa?",
-      "options": [
-        "0",
-        "12",
-        "15",
-        "NULL"
-      ],
+      "options": ["0", "12", "15", "NULL"],
       "answerIndex": 3,
       "hints": [
         "LAG mengambil nilai dari baris sebelumnya.",
@@ -231,15 +366,24 @@
     },
     {
       "node": "n5",
+      "type": "lengkapi",
+      "prompt": "Lengkapi query yang menampilkan jumlah bulan sebelumnya di wilayah yang sama.",
+      "template": "SELECT wilayah, bulan, jumlah, ___(jumlah) OVER (___ wilayah ORDER BY bulan) AS sebelumnya FROM kejadian",
+      "bank": ["LAG", "SUM", "RANK", "PARTITION BY", "GROUP BY"],
+      "answer": [0, 3],
+      "hints": [
+        "Kita butuh nilai dari baris sebelumnya.",
+        "Fungsi yang mengambil baris sebelumnya adalah LAG.",
+        "Supaya tidak tercampur antarwilayah, pakai PARTITION BY wilayah."
+      ],
+      "explanation": "LAG(jumlah) mengambil jumlah bulan sebelumnya, dan PARTITION BY wilayah menjaga pembandingnya tetap di wilayah yang sama."
+    },
+    {
+      "node": "n5",
       "type": "write",
       "prompt": "Tampilkan wilayah, bulan, dan kolom selisih: jumlah bulan ini dikurangi jumlah bulan sebelumnya di wilayah yang sama.",
-      "boleh": [
-        "SELECT"
-      ],
-      "wajib": [
-        "LAG",
-        "OVER"
-      ],
+      "boleh": ["SELECT"],
+      "wajib": ["LAG", "OVER"],
       "aturanKolom": "minimal",
       "answer": "SELECT wilayah, bulan, jumlah - LAG(jumlah) OVER (PARTITION BY wilayah ORDER BY bulan) AS selisih FROM kejadian",
       "pemeriksa": null,
@@ -254,13 +398,8 @@
       "node": "n6",
       "type": "write",
       "prompt": "Tampilkan wilayah, bulan, dan jumlah kejadian tertinggi di tiap wilayah. Satu baris per wilayah.",
-      "boleh": [
-        "SELECT"
-      ],
-      "wajib": [
-        "OVER",
-        "PARTITION BY"
-      ],
+      "boleh": ["SELECT"],
+      "wajib": ["OVER", "PARTITION BY"],
       "aturanKolom": "minimal",
       "answer": "SELECT wilayah, bulan, jumlah FROM (SELECT wilayah, bulan, jumlah, RANK() OVER (PARTITION BY wilayah ORDER BY jumlah DESC) AS r FROM kejadian) WHERE r = 1",
       "pemeriksa": null,

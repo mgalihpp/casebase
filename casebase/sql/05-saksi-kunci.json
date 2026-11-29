@@ -3,16 +3,12 @@
   "number": "05",
   "title": "Saksi Kunci",
   "story": "Dalam satu malam, beberapa kejadian terjadi di sudut kota yang berbeda. Anehnya, beberapa saksi menyebut plat mobil yang sama. Kamu menyusuri kesaksian mereka sampai ke pemilik kendaraan itu.",
-  "bukti": [
-    "Empat kejadian, lima saksi.",
-    "Satu plat disebut oleh tiga saksi.",
-    "Satu saksi tidak melihat plat sama sekali."
-  ],
   "tersangka": [
     "Hendro Gunawan, pemilik Avanza",
     "Citra Dewanti, pemilik Brio",
     "Fajar Nugroho, pemilik Xenia, tidak pernah disebut"
   ],
+  "kesimpulan": "Pelakunya paling mungkin Hendro Gunawan. Plat B 1234 XY disebut oleh tiga saksi, dan mobil Avanza itu miliknya. Citra Dewanti dan Fajar Nugroho tidak punya kaitan sekuat itu dengan kesaksian yang terkumpul.",
   "seed": "CREATE TABLE kejadian (id INTEGER, lokasi TEXT, jam TEXT, jenis TEXT); INSERT INTO kejadian VALUES (1,'Pasar Baru','21:15','pencurian'), (2,'Stasiun','22:40','penjambretan'), (3,'Pasar Baru','23:05','pencurian'), (4,'Terminal','23:50','perampokan'); CREATE TABLE saksi (id INTEGER, nama TEXT, kejadian_id INTEGER, melihat_plat TEXT); INSERT INTO saksi VALUES (1,'Wati',1,'B 1234 XY'), (2,'Agus',3,'B 1234 XY'), (3,'Rini',3,'D 9876 QW'), (4,'Bambang',2,NULL), (5,'Salma',4,'B 1234 XY'); CREATE TABLE kendaraan (plat TEXT, pemilik TEXT, merek TEXT); INSERT INTO kendaraan VALUES ('B 1234 XY','Hendro Gunawan','Avanza'), ('D 9876 QW','Citra Dewanti','Brio'), ('B 5555 AA','Fajar Nugroho','Xenia');",
   "nodes": [
     {
@@ -22,7 +18,31 @@
       "topic": "Subquery",
       "bukti": "Kejadian yang terjadi lebih larut",
       "cerita": "Kejadian pertama jadi patokan waktu. Kita cari kejadian lain yang terjadi lebih larut.",
-      "pelajaran": "Subquery adalah query di dalam query. Hasilnya, misalnya jam kejadian pertama, bisa dipakai sebagai pembanding di WHERE."
+      "pelajaran": "Subquery adalah query di dalam query. Hasilnya, misalnya jam kejadian pertama, bisa dipakai sebagai pembanding di WHERE.",
+      "contoh": {
+        "bagian": [
+          {
+            "kode": "SELECT lokasi, jam",
+            "arti": "Menampilkan kolom lokasi dan jam."
+          },
+          {
+            "kode": "FROM kejadian",
+            "arti": "Data diambil dari tabel kejadian."
+          },
+          {
+            "kode": "WHERE jam <",
+            "arti": "Hanya kejadian yang jamnya lebih awal dari nilai pembanding."
+          },
+          {
+            "kode": "(SELECT jam FROM kejadian WHERE id = 3)",
+            "arti": "Subquery dalam kurung ini menghasilkan satu nilai, yaitu jam kejadian nomor 3."
+          }
+        ],
+        "hasil": {
+          "columns": ["lokasi", "jam"],
+          "rows": [["Pasar Baru", "21:15"], ["Stasiun", "22:40"]]
+        }
+      }
     },
     {
       "key": "n2",
@@ -31,7 +51,31 @@
       "topic": "IN dengan subquery",
       "bukti": "Kendaraan yang terlihat saksi",
       "cerita": "Saksi menyebut beberapa plat. Kita cari kendaraan mana saja yang pernah mereka lihat.",
-      "pelajaran": "IN memeriksa apakah sebuah nilai ada di dalam daftar. Daftarnya bisa berasal dari subquery."
+      "pelajaran": "IN memeriksa apakah sebuah nilai ada di dalam daftar. Daftarnya bisa berasal dari subquery.",
+      "contoh": {
+        "bagian": [
+          {
+            "kode": "SELECT pemilik, merek",
+            "arti": "Menampilkan kolom pemilik dan merek."
+          },
+          {
+            "kode": "FROM kendaraan",
+            "arti": "Data diambil dari tabel kendaraan."
+          },
+          {
+            "kode": "WHERE plat IN",
+            "arti": "Hanya kendaraan yang platnya ada di dalam daftar."
+          },
+          {
+            "kode": "(SELECT melihat_plat FROM saksi WHERE nama = 'Rini')",
+            "arti": "Subquery ini membuat daftar plat yang dilihat Rini."
+          }
+        ],
+        "hasil": {
+          "columns": ["pemilik", "merek"],
+          "rows": [["Citra Dewanti", "Brio"]]
+        }
+      }
     },
     {
       "key": "n3",
@@ -40,7 +84,31 @@
       "topic": "Subquery bertingkat",
       "bukti": "Nama saksi kasus pencurian",
       "cerita": "Kita butuh keterangan saksi pencurian saja. Jalurnya: cari kejadiannya dulu, lalu saksinya.",
-      "pelajaran": "Subquery bisa dipakai untuk berpindah antartabel: ambil id kejadian pencurian, lalu cari saksi dengan kejadian_id tersebut."
+      "pelajaran": "Subquery bisa dipakai untuk berpindah antartabel: ambil id kejadian pencurian, lalu cari saksi dengan kejadian_id tersebut.",
+      "contoh": {
+        "bagian": [
+          {
+            "kode": "SELECT nama FROM saksi",
+            "arti": "Query luar menampilkan nama dari tabel saksi."
+          },
+          {
+            "kode": "WHERE kejadian_id IN",
+            "arti": "Hanya saksi yang kejadian_id-nya ada di daftar dari subquery."
+          },
+          {
+            "kode": "(SELECT id FROM kejadian",
+            "arti": "Subquery berpindah ke tabel kejadian dan mengambil id-nya."
+          },
+          {
+            "kode": "WHERE jam > '23:00')",
+            "arti": "Hanya kejadian setelah jam 23:00, lalu subquery ditutup."
+          }
+        ],
+        "hasil": {
+          "columns": ["nama"],
+          "rows": [["Agus"], ["Rini"], ["Salma"]]
+        }
+      }
     },
     {
       "key": "n4",
@@ -54,7 +122,31 @@
       "topic": "NOT IN dan NULL",
       "bukti": "Kendaraan yang tak pernah terlihat",
       "cerita": "Kendaraan yang tidak pernah terlihat bisa jadi kendaraan untuk kabur. Hati-hati, ada saksi yang tidak melihat plat sama sekali.",
-      "pelajaran": "NOT IN adalah kebalikan IN. Kalau daftarnya berisi NULL, NOT IN tidak meloloskan apa pun, jadi buang NULL dulu dengan IS NOT NULL."
+      "pelajaran": "NOT IN adalah kebalikan IN. Kalau daftarnya berisi NULL, NOT IN tidak meloloskan apa pun, jadi buang NULL dulu dengan IS NOT NULL.",
+      "contoh": {
+        "bagian": [
+          {
+            "kode": "SELECT nama FROM saksi",
+            "arti": "Menampilkan nama dari tabel saksi."
+          },
+          {
+            "kode": "WHERE melihat_plat IS NOT NULL",
+            "arti": "Membuang saksi yang kolom melihat_plat-nya kosong (NULL)."
+          },
+          {
+            "kode": "AND melihat_plat NOT IN",
+            "arti": "Hanya saksi yang platnya tidak ada di daftar."
+          },
+          {
+            "kode": "(SELECT plat FROM kendaraan WHERE merek = 'Avanza')",
+            "arti": "Subquery ini membuat daftar plat mobil Avanza."
+          }
+        ],
+        "hasil": {
+          "columns": ["nama"],
+          "rows": [["Rini"]]
+        }
+      }
     },
     {
       "key": "n6",
@@ -89,9 +181,9 @@
       "type": "susun",
       "prompt": "Susun query yang mencari kejadian setelah kejadian nomor 1.",
       "pieces": [
-        "SELECT * FROM kejadian",
+        "(SELECT jam FROM kejadian WHERE id = 1)",
         "WHERE jam >",
-        "(SELECT jam FROM kejadian WHERE id = 1)"
+        "SELECT * FROM kejadian"
       ],
       "answer": [
         "SELECT * FROM kejadian",
@@ -109,12 +201,8 @@
       "node": "n1",
       "type": "write",
       "prompt": "Tampilkan kejadian yang jamnya lebih larut daripada kejadian nomor 1. Ambil jam kejadian 1 dengan subquery.",
-      "boleh": [
-        "SELECT"
-      ],
-      "wajib": [
-        "WHERE"
-      ],
+      "boleh": ["SELECT"],
+      "wajib": ["WHERE"],
       "aturanKolom": "minimal",
       "answer": "SELECT * FROM kejadian WHERE jam > (SELECT jam FROM kejadian WHERE id = 1)",
       "pemeriksa": null,
@@ -129,28 +217,13 @@
       "node": "n2",
       "type": "tebak",
       "prompt": "Query: SELECT * FROM kendaraan WHERE plat IN (SELECT melihat_plat FROM saksi). Ketuk kendaraan yang akan tampil.",
-      "columns": [
-        "plat",
-        "pemilik"
-      ],
+      "columns": ["plat", "pemilik"],
       "rows": [
-        [
-          "B 1234 XY",
-          "Hendro Gunawan"
-        ],
-        [
-          "D 9876 QW",
-          "Citra Dewanti"
-        ],
-        [
-          "B 5555 AA",
-          "Fajar Nugroho"
-        ]
+        ["B 1234 XY", "Hendro Gunawan"],
+        ["D 9876 QW", "Citra Dewanti"],
+        ["B 5555 AA", "Fajar Nugroho"]
       ],
-      "answer": [
-        0,
-        1
-      ],
+      "answer": [0, 1],
       "hints": [
         "IN memeriksa apakah plat ada dalam daftar hasil subquery.",
         "Plat yang dilihat saksi: B 1234 XY dan D 9876 QW.",
@@ -160,14 +233,24 @@
     },
     {
       "node": "n2",
+      "type": "lengkapi",
+      "prompt": "Lengkapi query untuk menampilkan pemilik kendaraan yang platnya dilihat saksi kejadian nomor 3.",
+      "template": "SELECT pemilik FROM kendaraan WHERE plat ___ (SELECT melihat_plat ___ saksi WHERE kejadian_id = 3)",
+      "bank": ["IN", "NOT IN", "FROM", "WHERE", "LIKE"],
+      "answer": [0, 2],
+      "hints": [
+        "Celah pertama memeriksa apakah plat ada di daftar.",
+        "Celah kedua menunjuk tabel yang dibaca subquery.",
+        "Isinya IN, lalu FROM."
+      ],
+      "explanation": "IN mencocokkan plat dengan daftar dari subquery. Subquery membaca tabel saksi dengan FROM."
+    },
+    {
+      "node": "n2",
       "type": "write",
       "prompt": "Tampilkan kendaraan yang platnya pernah dilihat saksi.",
-      "boleh": [
-        "SELECT"
-      ],
-      "wajib": [
-        "IN"
-      ],
+      "boleh": ["SELECT"],
+      "wajib": ["IN"],
       "aturanKolom": "minimal",
       "answer": "SELECT * FROM kendaraan WHERE plat IN (SELECT melihat_plat FROM saksi)",
       "pemeriksa": null,
@@ -180,12 +263,25 @@
     },
     {
       "node": "n3",
+      "type": "pilih",
+      "prompt": "Kita ingin nama saksi dari kejadian pencurian. Tabel mana yang dibaca subquery-nya?",
+      "options": ["saksi", "kejadian", "kendaraan", "Tidak perlu tabel"],
+      "answerIndex": 1,
+      "hints": [
+        "Jenis pencurian disimpan di salah satu tabel.",
+        "Kolom jenis ada di tabel kejadian.",
+        "Subquery mengambil id dari tabel kejadian."
+      ],
+      "explanation": "Kolom jenis ada di tabel kejadian. Subquery mengambil id kejadian pencurian, lalu query luar membaca saksi."
+    },
+    {
+      "node": "n3",
       "type": "susun",
       "prompt": "Susun query yang mencari nama saksi dari kejadian pencurian.",
       "pieces": [
-        "SELECT nama FROM saksi",
+        "(SELECT id FROM kejadian WHERE jenis = 'pencurian')",
         "WHERE kejadian_id IN",
-        "(SELECT id FROM kejadian WHERE jenis = 'pencurian')"
+        "SELECT nama FROM saksi"
       ],
       "answer": [
         "SELECT nama FROM saksi",
@@ -203,12 +299,8 @@
       "node": "n3",
       "type": "write",
       "prompt": "Tampilkan nama saksi dari kejadian berjenis 'pencurian'.",
-      "boleh": [
-        "SELECT"
-      ],
-      "wajib": [
-        "IN"
-      ],
+      "boleh": ["SELECT"],
+      "wajib": ["IN"],
       "aturanKolom": "minimal",
       "answer": "SELECT nama FROM saksi WHERE kejadian_id IN (SELECT id FROM kejadian WHERE jenis = 'pencurian')",
       "pemeriksa": null,
@@ -239,15 +331,24 @@
     },
     {
       "node": "n5",
+      "type": "lengkapi",
+      "prompt": "Lengkapi query untuk menampilkan saksi yang bukan dari kejadian di Pasar Baru.",
+      "template": "SELECT nama FROM saksi WHERE kejadian_id ___ (SELECT id FROM kejadian WHERE lokasi ___ 'Pasar Baru')",
+      "bank": ["NOT IN", "IN", "=", "IS NOT NULL", "ORDER BY"],
+      "answer": [0, 2],
+      "hints": [
+        "Kita mencari saksi yang kejadiannya tidak ada di daftar.",
+        "Subquery mencari kejadian yang lokasinya sama dengan Pasar Baru.",
+        "Isinya NOT IN, lalu =."
+      ],
+      "explanation": "Subquery mengambil id kejadian di Pasar Baru. NOT IN meloloskan saksi dari kejadian lain."
+    },
+    {
+      "node": "n5",
       "type": "write",
       "prompt": "Tampilkan kendaraan yang platnya tidak pernah dilihat saksi. Awas, ada saksi tanpa plat.",
-      "boleh": [
-        "SELECT"
-      ],
-      "wajib": [
-        "NOT IN",
-        "IS NOT NULL"
-      ],
+      "boleh": ["SELECT"],
+      "wajib": ["NOT IN", "IS NOT NULL"],
       "aturanKolom": "minimal",
       "answer": "SELECT * FROM kendaraan WHERE plat NOT IN (SELECT melihat_plat FROM saksi WHERE melihat_plat IS NOT NULL)",
       "pemeriksa": null,
@@ -262,14 +363,8 @@
       "node": "n6",
       "type": "write",
       "prompt": "Tampilkan pemilik kendaraan yang platnya paling banyak disebut saksi.",
-      "boleh": [
-        "SELECT"
-      ],
-      "wajib": [
-        "GROUP BY",
-        "ORDER BY",
-        "LIMIT"
-      ],
+      "boleh": ["SELECT"],
+      "wajib": ["GROUP BY", "ORDER BY", "LIMIT"],
       "aturanKolom": "minimal",
       "answer": "SELECT pemilik FROM kendaraan WHERE plat = (SELECT melihat_plat FROM saksi GROUP BY melihat_plat ORDER BY COUNT(*) DESC LIMIT 1)",
       "pemeriksa": null,

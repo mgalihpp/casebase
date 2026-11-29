@@ -1,6 +1,8 @@
 import { Mascot } from "@/components/ui/mascot";
 import { buttonPrimary, pageClass } from "@/components/ui/styles";
+import type { CaseExample } from "@/features/course/schemas";
 import { briefingSteps, type LABEL_SOAL } from "@/features/mission/briefing";
+import { ContohQuery } from "./interactive";
 
 type Props = {
   mascot: string;
@@ -13,6 +15,7 @@ type Props = {
     bukti: string | null;
     cerita: string | null;
     pelajaran: string | null;
+    contoh: CaseExample | null;
   };
   questions: { type: keyof typeof LABEL_SOAL; prompt: string }[];
   xp: number;
@@ -82,6 +85,15 @@ export function MissionBriefing({
             {node.pelajaran ? (
               <p className="mt-2 text-[15px] leading-[1.5]">{node.pelajaran}</p>
             ) : null}
+          </section>
+        ) : null}
+
+        {node.contoh ? (
+          <section>
+            <h2 className="mb-2 font-display text-[17px] font-black">
+              Contoh query
+            </h2>
+            <ContohQuery contoh={node.contoh} />
           </section>
         ) : null}
 

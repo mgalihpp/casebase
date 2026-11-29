@@ -3,16 +3,12 @@
   "number": "01",
   "title": "Pencurian di Gudang",
   "story": "Malam 13 Maret, brankas gudang PT Sinar Logam dibobol. Paginya, bagian keuangan menemukan sembilan transfer keluar yang tidak pernah mereka setujui. Kamu dipanggil untuk menelusuri ke mana uang itu pergi.",
-  "bukti": [
-    "Tiga nama tercatat absen malam itu.",
-    "Bayu absen, tapi kartu aksesnya dipakai pukul 23.38.",
-    "Rekening GDG-04 mengirim transfer besar setelah tengah malam."
-  ],
   "tersangka": [
     "Bayu Santoso, shift malam, punya akses gudang",
     "Rina Wijaya, shift malam, tanpa akses",
     "Agus Hidayat, shift pagi, punya akses"
   ],
+  "kesimpulan": "Pelakunya Bayu Santoso. Ia tercatat absen malam itu, tetapi kartu aksesnya dipakai pukul 23.38. Dua belas menit kemudian rekening GDG-04 menerima transfer 9,5 juta, disusul 6,2 juta pukul 00.15. Dua transfer besar ke satu rekening itulah yang menguras brankas gudang.",
   "seed": "CREATE TABLE transaksi (id INTEGER, rekening TEXT, jumlah INTEGER, waktu TEXT); INSERT INTO transaksi VALUES (1,'GDG-01',2500000,'13/03 21:10'), (2,'GDG-02',1200000,'13/03 21:14'), (3,'GDG-01',750000,'13/03 21:40'), (4,'GDG-03',4800000,'13/03 22:05'), (5,'GDG-02',300000,'13/03 22:30'), (6,'GDG-04',9500000,'13/03 23:50'), (7,'GDG-04',6200000,'14/03 00:15'), (8,'GDG-01',1100000,'14/03 00:40'), (9,'GDG-05',450000,'14/03 08:00');",
   "nodes": [
     {
@@ -22,7 +18,37 @@
       "topic": "SELECT dan FROM",
       "bukti": "Catatan sembilan transfer malam kejadian",
       "cerita": "Sebelum menuduh siapa pun, kita lihat dulu semua catatan transfer malam itu tanpa ada yang terlewat.",
-      "pelajaran": "SELECT menentukan kolom yang ingin ditampilkan, dan FROM menunjuk tabel asalnya. Tanda * berarti semua kolom."
+      "pelajaran": "SELECT menentukan kolom yang ingin ditampilkan, dan FROM menunjuk tabel asalnya. Tanda * berarti semua kolom.",
+      "contoh": {
+        "bagian": [
+          {
+            "kode": "SELECT",
+            "arti": "Memulai query untuk mengambil data."
+          },
+          {
+            "kode": "rekening, waktu",
+            "arti": "Kolom yang ingin ditampilkan, dipisah dengan koma."
+          },
+          {
+            "kode": "FROM transaksi",
+            "arti": "Data diambil dari tabel transaksi."
+          }
+        ],
+        "hasil": {
+          "columns": ["rekening", "waktu"],
+          "rows": [
+            ["GDG-01", "13/03 21:10"],
+            ["GDG-02", "13/03 21:14"],
+            ["GDG-01", "13/03 21:40"],
+            ["GDG-03", "13/03 22:05"],
+            ["GDG-02", "13/03 22:30"],
+            ["GDG-04", "13/03 23:50"],
+            ["GDG-04", "14/03 00:15"],
+            ["GDG-01", "14/03 00:40"],
+            ["GDG-05", "14/03 08:00"]
+          ]
+        }
+      }
     },
     {
       "key": "n2",
@@ -31,7 +57,27 @@
       "topic": "WHERE",
       "bukti": "Daftar transfer di atas 2 juta",
       "cerita": "Sembilan transfer terlalu banyak untuk diperiksa satu per satu. Kita fokus ke transfer yang nilainya besar.",
-      "pelajaran": "WHERE menyaring baris. Hanya baris yang memenuhi syarat yang ikut tampil."
+      "pelajaran": "WHERE menyaring baris. Hanya baris yang memenuhi syarat yang ikut tampil.",
+      "contoh": {
+        "bagian": [
+          {
+            "kode": "SELECT rekening, jumlah",
+            "arti": "Menampilkan kolom rekening dan jumlah."
+          },
+          {
+            "kode": "FROM transaksi",
+            "arti": "Data diambil dari tabel transaksi."
+          },
+          {
+            "kode": "WHERE rekening = 'GDG-01'",
+            "arti": "Hanya baris yang rekeningnya GDG-01 yang ikut tampil."
+          }
+        ],
+        "hasil": {
+          "columns": ["rekening", "jumlah"],
+          "rows": [["GDG-01", 2500000], ["GDG-01", 750000], ["GDG-01", 1100000]]
+        }
+      }
     },
     {
       "key": "n3",
@@ -40,7 +86,35 @@
       "topic": "ORDER BY dan LIMIT",
       "bukti": "Tiga transfer terbesar malam itu",
       "cerita": "Transfer paling besar biasanya paling mencurigakan. Kita urutkan, lalu ambil tiga teratas.",
-      "pelajaran": "ORDER BY mengurutkan hasil, DESC membuatnya dari yang terbesar, dan LIMIT membatasi jumlah baris."
+      "pelajaran": "ORDER BY mengurutkan hasil, DESC membuatnya dari yang terbesar, dan LIMIT membatasi jumlah baris.",
+      "contoh": {
+        "bagian": [
+          {
+            "kode": "SELECT rekening, jumlah",
+            "arti": "Menampilkan kolom rekening dan jumlah."
+          },
+          {
+            "kode": "FROM transaksi",
+            "arti": "Data diambil dari tabel transaksi."
+          },
+          {
+            "kode": "WHERE rekening = 'GDG-01'",
+            "arti": "Hanya transfer dari rekening GDG-01."
+          },
+          {
+            "kode": "ORDER BY jumlah DESC",
+            "arti": "Mengurutkan dari jumlah terbesar ke terkecil."
+          },
+          {
+            "kode": "LIMIT 2",
+            "arti": "Hanya dua baris teratas yang ditampilkan."
+          }
+        ],
+        "hasil": {
+          "columns": ["rekening", "jumlah"],
+          "rows": [["GDG-01", 2500000], ["GDG-01", 1100000]]
+        }
+      }
     },
     {
       "key": "n4",
@@ -54,7 +128,35 @@
       "topic": "GROUP BY dan SUM",
       "bukti": "Rekap total uang per rekening",
       "cerita": "Satu rekening bisa mengirim beberapa kali. Kita jumlahkan uang dari tiap rekening untuk melihat mana yang paling banyak dikuras.",
-      "pelajaran": "GROUP BY mengelompokkan baris yang nilainya sama, lalu SUM menjumlahkan angka di tiap kelompok. AS memberi nama pada kolom hasilnya."
+      "pelajaran": "GROUP BY mengelompokkan baris yang nilainya sama, lalu SUM menjumlahkan angka di tiap kelompok. AS memberi nama pada kolom hasilnya.",
+      "contoh": {
+        "bagian": [
+          {
+            "kode": "SELECT rekening,",
+            "arti": "Menampilkan nama rekening untuk tiap kelompok."
+          },
+          {
+            "kode": "SUM(jumlah) AS total",
+            "arti": "Menjumlahkan kolom jumlah di tiap kelompok, hasilnya diberi nama kolom total."
+          },
+          {
+            "kode": "FROM transaksi",
+            "arti": "Data diambil dari tabel transaksi."
+          },
+          {
+            "kode": "WHERE jumlah < 1000000",
+            "arti": "Hanya transfer di bawah 1 juta yang ikut dijumlahkan."
+          },
+          {
+            "kode": "GROUP BY rekening",
+            "arti": "Baris dengan rekening yang sama digabung jadi satu kelompok."
+          }
+        ],
+        "hasil": {
+          "columns": ["rekening", "total"],
+          "rows": [["GDG-01", 750000], ["GDG-02", 300000], ["GDG-05", 450000]]
+        }
+      }
     },
     {
       "key": "n6",
@@ -69,37 +171,22 @@
     {
       "node": "n1",
       "type": "pilih",
-      "prompt": "Kata kunci apa yang dipakai untuk menyaring baris?",
-      "options": [
-        "WHERE",
-        "LIMIT",
-        "ORDER BY",
-        "FROM"
-      ],
+      "prompt": "Tanda apa yang berarti semua kolom?",
+      "options": ["*", "FROM", "WHERE", ","],
       "answerIndex": 0,
       "hints": [
-        "Kata ini menentukan baris mana yang ikut ditampilkan.",
-        "Kata ini ditulis setelah nama tabel, lalu diikuti syarat.",
-        "Syarat itu memakai tanda perbandingan dan angka batasnya."
+        "Tanda ini ditulis tepat setelah SELECT.",
+        "Dengan tanda ini kamu tidak perlu menyebut nama kolom satu per satu.",
+        "Bentuknya seperti bintang kecil."
       ],
-      "explanation": "WHERE menyaring baris berdasarkan syarat. LIMIT membatasi jumlah baris, ORDER BY mengurutkan, dan FROM menunjuk tabel sumber."
+      "explanation": "Tanda * berarti semua kolom. FROM menunjuk tabel, WHERE menyaring baris, dan koma memisahkan nama kolom."
     },
     {
       "node": "n1",
       "type": "susun",
       "prompt": "Susun potongan berikut menjadi query SELECT * FROM transaksi.",
-      "pieces": [
-        "FROM",
-        "transaksi",
-        "SELECT",
-        "*"
-      ],
-      "answer": [
-        "SELECT",
-        "*",
-        "FROM",
-        "transaksi"
-      ],
+      "pieces": ["FROM", "transaksi", "SELECT", "*"],
+      "answer": ["SELECT", "*", "FROM", "transaksi"],
       "hints": [
         "Query selalu dimulai dengan kata SELECT.",
         "Setelah SELECT, tulis kolom yang diminta. Tanda * berarti semua kolom.",
@@ -111,12 +198,8 @@
       "node": "n1",
       "type": "write",
       "prompt": "Tampilkan semua kolom dan semua baris dari tabel transaksi.",
-      "boleh": [
-        "SELECT"
-      ],
-      "wajib": [
-        "FROM"
-      ],
+      "boleh": ["SELECT"],
+      "wajib": ["FROM"],
       "aturanKolom": "tepat",
       "answer": "SELECT * FROM transaksi",
       "pemeriksa": null,
@@ -129,14 +212,37 @@
     },
     {
       "node": "n2",
+      "type": "pilih",
+      "prompt": "Kata kunci apa yang dipakai untuk menyaring baris?",
+      "options": ["WHERE", "LIMIT", "ORDER BY", "FROM"],
+      "answerIndex": 0,
+      "hints": [
+        "Kata ini menentukan baris mana yang ikut ditampilkan.",
+        "Kata ini ditulis setelah nama tabel, lalu diikuti syarat.",
+        "Syarat itu memakai tanda perbandingan dan angka batasnya."
+      ],
+      "explanation": "WHERE menyaring baris berdasarkan syarat. LIMIT membatasi jumlah baris, ORDER BY mengurutkan, dan FROM menunjuk tabel sumber."
+    },
+    {
+      "node": "n2",
+      "type": "lengkapi",
+      "prompt": "Lengkapi query untuk menampilkan transfer yang jumlahnya lebih dari 1.000.000.",
+      "template": "SELECT * FROM transaksi ___ jumlah ___ 1000000",
+      "bank": ["WHERE", "ORDER BY", ">", "<", "LIMIT"],
+      "answer": [0, 2],
+      "hints": [
+        "Celah pertama adalah kata kunci untuk menyaring baris.",
+        "Celah kedua adalah tanda perbandingan.",
+        "Lebih dari ditulis dengan tanda >."
+      ],
+      "explanation": "WHERE jumlah > 1000000 hanya meloloskan transfer di atas satu juta. Tanda < justru mengambil yang lebih kecil."
+    },
+    {
+      "node": "n2",
       "type": "write",
       "prompt": "Tampilkan transfer dengan jumlah lebih dari 2.000.000.",
-      "boleh": [
-        "SELECT"
-      ],
-      "wajib": [
-        "WHERE"
-      ],
+      "boleh": ["SELECT"],
+      "wajib": ["WHERE"],
       "aturanKolom": "minimal",
       "answer": "SELECT * FROM transaksi WHERE jumlah > 2000000",
       "pemeriksa": null,
@@ -149,15 +255,37 @@
     },
     {
       "node": "n3",
+      "type": "pilih",
+      "prompt": "Kata apa yang membuat ORDER BY mengurutkan dari yang terbesar?",
+      "options": ["DESC", "ASC", "LIMIT", "GROUP BY"],
+      "answerIndex": 0,
+      "hints": [
+        "Kata ini ditulis setelah nama kolom di ORDER BY.",
+        "Lawannya adalah urutan dari kecil ke besar.",
+        "Singkatan dari descending."
+      ],
+      "explanation": "DESC mengurutkan dari terbesar ke terkecil. ASC kebalikannya, LIMIT membatasi jumlah baris, dan GROUP BY mengelompokkan."
+    },
+    {
+      "node": "n3",
+      "type": "lengkapi",
+      "prompt": "Lengkapi query untuk menampilkan 2 transfer dengan jumlah paling kecil.",
+      "template": "SELECT * FROM transaksi ORDER BY jumlah ___ LIMIT ___",
+      "bank": ["ASC", "DESC", "2", "5", "WHERE"],
+      "answer": [0, 2],
+      "hints": [
+        "Paling kecil berarti urutan dari kecil ke besar.",
+        "ASC mengurutkan dari kecil ke besar.",
+        "LIMIT diikuti jumlah baris yang diminta."
+      ],
+      "explanation": "ORDER BY jumlah ASC menaruh transfer terkecil di atas, dan LIMIT 2 mengambil dua baris pertama."
+    },
+    {
+      "node": "n3",
       "type": "write",
       "prompt": "Tampilkan 3 transaksi dengan jumlah terbesar.",
-      "boleh": [
-        "SELECT"
-      ],
-      "wajib": [
-        "ORDER BY",
-        "LIMIT"
-      ],
+      "boleh": ["SELECT"],
+      "wajib": ["ORDER BY", "LIMIT"],
       "aturanKolom": "minimal",
       "answer": "SELECT * FROM transaksi ORDER BY jumlah DESC LIMIT 3",
       "pemeriksa": null,
@@ -170,15 +298,37 @@
     },
     {
       "node": "n5",
+      "type": "pilih",
+      "prompt": "Fungsi apa yang menjumlahkan angka di setiap kelompok?",
+      "options": ["SUM", "COUNT", "ORDER BY", "LIMIT"],
+      "answerIndex": 0,
+      "hints": [
+        "Fungsi ini dipakai bersama GROUP BY.",
+        "Hasilnya total nilai, bukan banyaknya baris.",
+        "Namanya berarti jumlah dalam bahasa Inggris."
+      ],
+      "explanation": "SUM menjumlahkan nilai di tiap kelompok. COUNT menghitung banyaknya baris, sedangkan ORDER BY dan LIMIT bukan fungsi hitung."
+    },
+    {
+      "node": "n5",
+      "type": "lengkapi",
+      "prompt": "Lengkapi query untuk total transfer di atas 1.000.000 per rekening.",
+      "template": "SELECT rekening, ___(jumlah) AS total FROM transaksi WHERE jumlah > 1000000 ___ rekening",
+      "bank": ["SUM", "COUNT", "GROUP BY", "ORDER BY", "LIMIT"],
+      "answer": [0, 2],
+      "hints": [
+        "Celah pertama adalah fungsi yang menjumlahkan angka.",
+        "Celah kedua mengelompokkan baris per rekening.",
+        "Pakai SUM dan GROUP BY."
+      ],
+      "explanation": "SUM(jumlah) menjumlahkan transfer di tiap kelompok, dan GROUP BY rekening membuat satu baris untuk setiap rekening."
+    },
+    {
+      "node": "n5",
       "type": "write",
       "prompt": "Tampilkan total jumlah transfer per rekening, dari yang terbesar. Beri nama kolom total untuk hasil SUM.",
-      "boleh": [
-        "SELECT"
-      ],
-      "wajib": [
-        "GROUP BY",
-        "SUM"
-      ],
+      "boleh": ["SELECT"],
+      "wajib": ["GROUP BY", "SUM"],
       "aturanKolom": "minimal",
       "answer": "SELECT rekening, SUM(jumlah) AS total FROM transaksi GROUP BY rekening ORDER BY total DESC",
       "pemeriksa": null,
@@ -193,13 +343,8 @@
       "node": "n6",
       "type": "write",
       "prompt": "Tampilkan rekening yang menerima lebih dari satu transfer di atas 2.000.000.",
-      "boleh": [
-        "SELECT"
-      ],
-      "wajib": [
-        "GROUP BY",
-        "HAVING"
-      ],
+      "boleh": ["SELECT"],
+      "wajib": ["GROUP BY", "HAVING"],
       "aturanKolom": "minimal",
       "answer": "SELECT rekening FROM transaksi WHERE jumlah > 2000000 GROUP BY rekening HAVING COUNT(*) > 1",
       "pemeriksa": null,

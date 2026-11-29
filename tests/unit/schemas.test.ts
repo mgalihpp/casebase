@@ -26,7 +26,6 @@ const validBody = {
 describe("caseBodySchema", () => {
   it("menerima dokumen kasus yang valid dan mengisi default", () => {
     const parsed = caseBodySchema.parse(validBody);
-    expect(parsed.bukti).toEqual([]);
     expect(parsed.tersangka).toEqual([]);
   });
 
@@ -45,6 +44,20 @@ describe("caseBodySchema", () => {
 });
 
 describe("caseQuestionSchema", () => {
+  it("menolak soal lengkapi jika jumlah celah tidak sama dengan jawaban", () => {
+    const result = caseQuestionSchema.safeParse({
+      node: "n1",
+      type: "lengkapi",
+      prompt: "Lengkapi",
+      template: "SELECT ___ FROM ___",
+      bank: ["*", "orang"],
+      answer: [0],
+      hints: [],
+      explanation: "",
+    });
+    expect(result.success).toBe(false);
+  });
+
   it("menolak pilihan dengan answerIndex di luar jumlah opsi", () => {
     const result = caseQuestionSchema.safeParse({
       node: "n1",
@@ -127,7 +140,7 @@ describe("answerInput", () => {
 });
 
 describe("hintInput dan checkInput", () => {
-  const start = { courseId: "sql", nodeKey: "n1" };
+  const start = { courseId: "sql", caseId: "sql-01", nodeKey: "n1" };
 
   it("menolak indeks negatif", () => {
     expect(
@@ -140,6 +153,7 @@ describe("hintInput dan checkInput", () => {
     expect(
       checkInput.safeParse({
         courseId: "",
+        caseId: "sql-01",
         nodeKey: "n1",
         questionIndex: 0,
         answer: { type: "pilih", choice: 0 },
@@ -180,5 +194,18 @@ describe("completeInput (onboarding)", () => {
     expect(completeInput.safeParse({ ...valid, dailyTarget: 7 }).success).toBe(
       false,
     );
+  });
+});
+
+describe("caseId pada input misi", () => {
+  it("menolak input tanpa caseId agar misi tidak jatuh ke kasus lain", () => {
+    expect(
+      checkInput.safeParse({
+        courseId: "sql",
+        nodeKey: "n1",
+        questionIndex: 0,
+        answer: { type: "pilih", choice: 0 },
+      }).success,
+    ).toBe(false);
   });
 });

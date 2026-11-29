@@ -2,19 +2,19 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { AppShell } from "@/features/app-shell/components/app-shell";
 import { Sheet } from "@/features/app-shell/components/sheet";
 import { useTRPC } from "@/trpc/client";
 
-type Status = "semua" | "aktif" | "selesai" | "arsip";
+type Status = "semua" | "aktif" | "selesai" | "terkunci" | "arsip";
 type FileItem = {
   caseId: string;
   course: string;
   courseLabel: string;
   title: string;
   pinned: boolean;
-  status: "aktif" | "selesai" | "arsip";
+  status: "aktif" | "selesai" | "terkunci" | "arsip";
   doneCount: number;
   totalNodes: number;
 };
@@ -23,8 +23,17 @@ const STATUS_LABEL: Record<Status, string> = {
   semua: "Semua",
   aktif: "Aktif",
   selesai: "Selesai",
+  terkunci: "Terkunci",
   arsip: "Arsip",
 };
+
+// Urutan kelompok di daftar: yang sedang dikerjakan lebih dulu, yang terkunci paling akhir.
+const GROUPS: { status: FileItem["status"]; label: string }[] = [
+  { status: "aktif", label: "Sedang dikerjakan" },
+  { status: "selesai", label: "Selesai" },
+  { status: "terkunci", label: "Terkunci" },
+  { status: "arsip", label: "Arsip" },
+];
 
 const PILL: Record<
   FileItem["status"],
@@ -32,6 +41,7 @@ const PILL: Record<
 > = {
   aktif: { label: "Aktif", bg: "#EEEDFD", fg: "#3730A3" },
   selesai: { label: "Selesai", bg: "#E6F6FA", fg: "#0E7490" },
+  terkunci: { label: "Terkunci", bg: "#F0EFF6", fg: "#6E6987" },
   arsip: { label: "Diarsipkan", bg: "#EEEDFD", fg: "#5C5878" },
 };
 
@@ -214,12 +224,18 @@ export function BerkasView() {
       {pinned.map((item) => (
         <FileRow key={item.caseId} item={item} {...rowProps(item)} />
       ))}
-      {rest.length > 0 ? (
-        <SectionHead label={status === "arsip" ? "Arsip" : "Semua berkas"} />
-      ) : null}
-      {rest.map((item) => (
-        <FileRow key={item.caseId} item={item} {...rowProps(item)} />
-      ))}
+      {GROUPS.map((group) => {
+        const rows = rest.filter((item) => item.status === group.status);
+        if (rows.length === 0) return null;
+        return (
+          <Fragment key={group.status}>
+            <SectionHead label={group.label} />
+            {rows.map((item) => (
+              <FileRow key={item.caseId} item={item} {...rowProps(item)} />
+            ))}
+          </Fragment>
+        );
+      })}
 
       {filterOpen ? (
         <FilterSheet
@@ -324,7 +340,7 @@ function FilterSheet({
     <Sheet title="Filter berkas" onClose={onClose}>
       <h3 className="mb-2 mt-3 font-body text-[15px] font-bold">Status</h3>
       <div className="flex rounded-[10px] bg-[#76748C]/12 p-0.5">
-        {(["semua", "aktif", "selesai", "arsip"] as Status[]).map((s) => (
+        {(["semua", "aktif", "selesai", "terkunci", "arsip"] as Status[]).map((s) => (
           <button
             key={s}
             type="button"

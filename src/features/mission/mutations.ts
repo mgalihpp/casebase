@@ -15,7 +15,13 @@ import {
   readHearts,
   recordAnswer,
 } from "./progression";
-import { chestOpen, missionAttempt, nodeFailure, nodeProgress } from "./schema";
+import {
+  caseFile,
+  chestOpen,
+  missionAttempt,
+  nodeFailure,
+  nodeProgress,
+} from "./schema";
 import type { checkInput, hintInput, startInput } from "./schemas";
 
 function notFound(message: string) {
@@ -25,9 +31,15 @@ function notFound(message: string) {
 // Menilai ulang jawaban di server. Node selesai ketika soal terakhirnya benar.
 export async function checkAnswer(
   userId: string,
-  { courseId, nodeKey, questionIndex, answer }: z.infer<typeof checkInput>,
+  {
+    courseId,
+    caseId: requestedCaseId,
+    nodeKey,
+    questionIndex,
+    answer,
+  }: z.infer<typeof checkInput>,
 ) {
-  const bundle = await loadCaseBundle(userId, courseId);
+  const bundle = await loadCaseBundle(userId, courseId, requestedCaseId);
   if (!bundle?.body || !bundle.caseRow || !bundle.statuses) {
     throw notFound("Kasus tidak ditemukan.");
   }
@@ -100,6 +112,21 @@ export async function checkAnswer(
     const attempt = await openAttempt(tx, userId, caseId, nodeKey, now);
     await recordAnswer(tx, attempt.id, verdict.correct, now);
 
+    // Query yang benar dicatat per misi untuk ditampilkan di berkas kasus.
+    if (answer.type === "write" && verdict.correct) {
+      const entry = { [nodeKey]: answer.query };
+      await tx
+        .insert(caseFile)
+        .values({ userId, caseId, queries: entry, updatedAt: now })
+        .onConflictDoUpdate({
+          target: [caseFile.userId, caseFile.caseId],
+          set: {
+            queries: sql`${caseFile.queries} || ${JSON.stringify(entry)}::jsonb`,
+            updatedAt: now,
+          },
+        });
+    }
+
     const hearts = verdict.correct
       ? await readHearts(userId, now)
       : await applyWrongAnswer(tx, userId, now);
@@ -152,9 +179,15 @@ export async function checkAnswer(
 // Membuka satu petunjuk. Petunjuk dibuka berurutan per soal dan memotong koin saat ada saldo.
 export async function takeHint(
   userId: string,
-  { courseId, nodeKey, questionIndex, hintIndex }: z.infer<typeof hintInput>,
+  {
+    courseId,
+    caseId: requestedCaseId,
+    nodeKey,
+    questionIndex,
+    hintIndex,
+  }: z.infer<typeof hintInput>,
 ) {
-  const bundle = await loadCaseBundle(userId, courseId);
+  const bundle = await loadCaseBundle(userId, courseId, requestedCaseId);
   if (!bundle?.body || !bundle.caseRow || !bundle.statuses) {
     throw notFound("Kasus tidak ditemukan.");
   }
@@ -197,9 +230,9 @@ export async function takeHint(
 // Membuka kotak bukti. Koinnya hanya diberikan sekali per kotak.
 export async function openChest(
   userId: string,
-  { courseId, nodeKey }: z.infer<typeof startInput>,
+  { courseId, caseId: requestedCaseId, nodeKey }: z.infer<typeof startInput>,
 ) {
-  const bundle = await loadCaseBundle(userId, courseId);
+  const bundle = await loadCaseBundle(userId, courseId, requestedCaseId);
   if (!bundle?.body || !bundle.caseRow || !bundle.statuses) {
     throw notFound("Kasus tidak ditemukan.");
   }
@@ -241,9 +274,9 @@ export async function openChest(
 // Menandai misi yang sedang aktif sebagai gagal, sehingga statusnya menjadi "retry".
 export async function failMission(
   userId: string,
-  { courseId, nodeKey }: z.infer<typeof startInput>,
+  { courseId, caseId: requestedCaseId, nodeKey }: z.infer<typeof startInput>,
 ) {
-  const bundle = await loadCaseBundle(userId, courseId);
+  const bundle = await loadCaseBundle(userId, courseId, requestedCaseId);
   if (!bundle?.body || !bundle.caseRow || !bundle.statuses) {
     throw notFound("Kasus tidak ditemukan.");
   }

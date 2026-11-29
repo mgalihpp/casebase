@@ -3,15 +3,11 @@
   "number": "08",
   "title": "Sandi di Pesan Rahasia",
   "story": "Ponsel seorang pegawai disita. Di dalamnya ada delapan pesan, dan sebagian menyinggung transfer uang larut malam. Kamu menyisir pesan-pesan itu untuk menemukan pola yang disembunyikan.",
-  "bukti": [
-    "Delapan pesan dalam dua bulan.",
-    "Pesan terkait transfer banyak dikirim lewat jam 22.",
-    "Satu pesan menyuruh menghapus catatan."
-  ],
   "tersangka": [
     "Budi, pengirim sebagian besar pesan transfer",
     "Sinta dan Rani, pengirim pesan biasa"
   ],
+  "kesimpulan": "Budi adalah pengendali transfer itu. Ia mengirim pesan bernominal besar larut malam, menyuruh merahasiakannya, lalu meminta catatan dihapus. Sinta dan Rani hanya mengirim pesan biasa, dan pesan Budi yang bukan transfer tidak masuk pola.",
   "seed": "CREATE TABLE pesan (id INTEGER, pengirim TEXT, isi TEXT, dikirim TEXT, nominal INTEGER); INSERT INTO pesan VALUES (1,'budi','Transfer sudah masuk, jangan bilang siapa-siapa','2025-03-02 23:10',1200), (2,'sinta','Rapat besok jam 9','2025-03-03 08:30',0), (3,'budi','Siapkan transfer kedua malam ini','2025-03-05 22:45',700), (4,'rani','Kirim laporan keuangan','2025-03-06 14:00',0), (5,'budi','Transfer terakhir, setelah itu hapus catatan','2025-04-01 23:55',1500), (6,'sinta','Terima kasih untuk transfernya','2025-04-02 09:15',300), (7,'rani','Makan siang?','2025-04-03 12:00',0), (8,'budi','Cek rekening lama, bukan transfer','2025-04-05 22:10',450);",
   "nodes": [
     {
@@ -21,7 +17,31 @@
       "topic": "LIKE",
       "bukti": "Pesan yang menyebut transfer",
       "cerita": "Kita mulai dari kata yang paling mencurigakan: transfer.",
-      "pelajaran": "LIKE mencari pola teks. Tanda % berarti teks apa saja, jadi '%transfer%' cocok dengan pesan yang memuat kata itu di bagian mana pun."
+      "pelajaran": "LIKE mencari pola teks. Tanda % berarti teks apa saja, jadi '%transfer%' cocok dengan pesan yang memuat kata itu di bagian mana pun.",
+      "contoh": {
+        "bagian": [
+          {
+            "kode": "SELECT pengirim, isi",
+            "arti": "Memilih kolom pengirim dan isi pesan."
+          },
+          {
+            "kode": "FROM pesan",
+            "arti": "Data diambil dari tabel pesan."
+          },
+          {
+            "kode": "WHERE isi",
+            "arti": "Menyaring baris berdasarkan kolom isi."
+          },
+          {
+            "kode": "LIKE '%jam%'",
+            "arti": "Hanya isi yang memuat kata jam; tanda % berarti teks apa saja di depan atau belakangnya."
+          }
+        ],
+        "hasil": {
+          "columns": ["pengirim", "isi"],
+          "rows": [["sinta", "Rapat besok jam 9"]]
+        }
+      }
     },
     {
       "key": "n2",
@@ -30,7 +50,35 @@
       "topic": "UPPER dan LENGTH",
       "bukti": "Panjang pesan tiap pengirim",
       "cerita": "Nama pengirim ditulis tidak seragam. Kita rapikan, sekalian lihat seberapa panjang pesan mereka.",
-      "pelajaran": "UPPER() mengubah teks jadi huruf besar, dan LENGTH() menghitung jumlah karakternya."
+      "pelajaran": "UPPER() mengubah teks jadi huruf besar, dan LENGTH() menghitung jumlah karakternya.",
+      "contoh": {
+        "bagian": [
+          {
+            "kode": "SELECT id,",
+            "arti": "Memilih kolom id."
+          },
+          {
+            "kode": "UPPER(pengirim) AS nama,",
+            "arti": "Mengubah nama pengirim jadi huruf besar, hasilnya diberi nama nama."
+          },
+          {
+            "kode": "LENGTH(isi) AS huruf",
+            "arti": "Menghitung jumlah karakter isi pesan, termasuk spasi, hasilnya diberi nama huruf."
+          },
+          {
+            "kode": "FROM pesan",
+            "arti": "Data diambil dari tabel pesan."
+          },
+          {
+            "kode": "WHERE pengirim = 'rani'",
+            "arti": "Hanya pesan dari rani."
+          }
+        ],
+        "hasil": {
+          "columns": ["id", "nama", "huruf"],
+          "rows": [[4, "RANI", 22], [7, "RANI", 12]]
+        }
+      }
     },
     {
       "key": "n3",
@@ -39,7 +87,31 @@
       "topic": "Fungsi tanggal",
       "bukti": "Pesan bulan Maret",
       "cerita": "Transfer pertama terjadi di bulan Maret. Kita kumpulkan pesan dari bulan itu.",
-      "pelajaran": "strftime('%m', kolom) mengambil bulan dari tanggal dalam bentuk teks dua digit, misalnya '03'."
+      "pelajaran": "strftime('%m', kolom) mengambil bulan dari tanggal dalam bentuk teks dua digit, misalnya '03'.",
+      "contoh": {
+        "bagian": [
+          {
+            "kode": "SELECT id, dikirim",
+            "arti": "Memilih kolom id dan waktu kirim."
+          },
+          {
+            "kode": "FROM pesan",
+            "arti": "Data diambil dari tabel pesan."
+          },
+          {
+            "kode": "WHERE strftime('%d', dikirim)",
+            "arti": "Mengambil tanggal (hari ke berapa) dari kolom dikirim sebagai teks dua digit."
+          },
+          {
+            "kode": "= '05'",
+            "arti": "Hanya pesan yang dikirim pada tanggal 5."
+          }
+        ],
+        "hasil": {
+          "columns": ["id", "dikirim"],
+          "rows": [[3, "2025-03-05 22:45"], [8, "2025-04-05 22:10"]]
+        }
+      }
     },
     {
       "key": "n4",
@@ -53,7 +125,39 @@
       "topic": "CASE",
       "bukti": "Label nominal tiap pesan",
       "cerita": "Setiap pesan menyebut nominal. Kita beri label supaya polanya mudah dibaca.",
-      "pelajaran": "CASE WHEN ... THEN ... ELSE ... END memberi nilai berbeda sesuai syarat. Syarat diperiksa dari atas, dan yang pertama cocok yang dipakai."
+      "pelajaran": "CASE WHEN ... THEN ... ELSE ... END memberi nilai berbeda sesuai syarat. Syarat diperiksa dari atas, dan yang pertama cocok yang dipakai.",
+      "contoh": {
+        "bagian": [
+          {
+            "kode": "SELECT pengirim, nominal,",
+            "arti": "Memilih kolom pengirim dan nominal."
+          },
+          {
+            "kode": "CASE WHEN nominal > 0",
+            "arti": "Membuka CASE dengan syarat pertama: pesan yang menyebut uang."
+          },
+          {
+            "kode": "THEN 'uang'",
+            "arti": "Jika syaratnya benar, nilainya 'uang'."
+          },
+          {
+            "kode": "ELSE 'biasa'",
+            "arti": "Jika tidak ada syarat yang cocok, nilainya 'biasa'."
+          },
+          {
+            "kode": "END AS jenis",
+            "arti": "Menutup CASE, hasilnya diberi nama kolom jenis."
+          },
+          {
+            "kode": "FROM pesan WHERE pengirim = 'sinta'",
+            "arti": "Hanya pesan dari sinta."
+          }
+        ],
+        "hasil": {
+          "columns": ["pengirim", "nominal", "jenis"],
+          "rows": [["sinta", 0, "biasa"], ["sinta", 300, "uang"]]
+        }
+      }
     },
     {
       "key": "n6",
@@ -85,14 +189,24 @@
     },
     {
       "node": "n1",
+      "type": "lengkapi",
+      "prompt": "Lengkapi query untuk mencari pesan yang isinya diawali kata Rapat.",
+      "template": "SELECT * FROM pesan WHERE isi ___ ___",
+      "bank": ["LIKE", "=", "'Rapat%'", "'%Rapat'", "IN"],
+      "answer": [0, 2],
+      "hints": [
+        "Mencari pola teks memakai LIKE, bukan =.",
+        "% menandai bagian yang boleh berisi teks apa saja.",
+        "Diawali Rapat berarti % ada di belakang: 'Rapat%'."
+      ],
+      "explanation": "LIKE 'Rapat%' cocok dengan isi yang dimulai dengan Rapat, apa pun lanjutannya."
+    },
+    {
+      "node": "n1",
       "type": "write",
       "prompt": "Tampilkan pesan yang isinya memuat kata 'transfer'.",
-      "boleh": [
-        "SELECT"
-      ],
-      "wajib": [
-        "LIKE"
-      ],
+      "boleh": ["SELECT"],
+      "wajib": ["LIKE"],
       "aturanKolom": "minimal",
       "answer": "SELECT * FROM pesan WHERE isi LIKE '%transfer%'",
       "pemeriksa": null,
@@ -107,12 +221,7 @@
       "node": "n2",
       "type": "pilih",
       "prompt": "Fungsi mana yang mengubah teks jadi huruf besar?",
-      "options": [
-        "CAPS",
-        "LENGTH",
-        "UPPER",
-        "BIG"
-      ],
+      "options": ["CAPS", "LENGTH", "UPPER", "BIG"],
       "answerIndex": 2,
       "hints": [
         "Nama fungsinya bahasa Inggris untuk huruf besar.",
@@ -123,15 +232,24 @@
     },
     {
       "node": "n2",
+      "type": "lengkapi",
+      "prompt": "Lengkapi query yang menampilkan isi pesan dalam huruf besar beserta panjangnya.",
+      "template": "SELECT ___(isi) AS teks, ___(isi) AS panjang FROM pesan",
+      "bank": ["UPPER", "LENGTH", "LOWER", "COUNT", "SUM"],
+      "answer": [0, 1],
+      "hints": [
+        "Satu fungsi mengubah huruf, satu lagi menghitung karakter.",
+        "LOWER justru mengubah ke huruf kecil.",
+        "UPPER untuk huruf besar, LENGTH untuk panjang."
+      ],
+      "explanation": "UPPER(isi) membuat huruf besar, LENGTH(isi) menghitung jumlah karakternya. COUNT menghitung baris, bukan karakter."
+    },
+    {
+      "node": "n2",
       "type": "write",
       "prompt": "Tampilkan pengirim dalam huruf besar (kolom pengirim) dan panjang isi pesannya (kolom panjang).",
-      "boleh": [
-        "SELECT"
-      ],
-      "wajib": [
-        "UPPER",
-        "LENGTH"
-      ],
+      "boleh": ["SELECT"],
+      "wajib": ["UPPER", "LENGTH"],
       "aturanKolom": "minimal",
       "answer": "SELECT UPPER(pengirim) AS pengirim, LENGTH(isi) AS panjang FROM pesan",
       "pemeriksa": null,
@@ -144,12 +262,25 @@
     },
     {
       "node": "n3",
+      "type": "pilih",
+      "prompt": "strftime('%m', '2025-04-02 09:15') menghasilkan apa?",
+      "options": ["'04'", "4", "'April'", "'02'"],
+      "answerIndex": 0,
+      "hints": [
+        "%m berarti bulan.",
+        "strftime selalu menghasilkan teks.",
+        "Bulan ditulis dua digit."
+      ],
+      "explanation": "%m mengambil bulan sebagai teks dua digit, jadi hasilnya '04'. '02' adalah tanggalnya."
+    },
+    {
+      "node": "n3",
       "type": "susun",
       "prompt": "Susun query yang mencari pesan yang dikirim pada bulan Maret.",
       "pieces": [
-        "SELECT * FROM pesan",
+        "= '03'",
         "WHERE strftime('%m', dikirim)",
-        "= '03'"
+        "SELECT * FROM pesan"
       ],
       "answer": [
         "SELECT * FROM pesan",
@@ -175,12 +306,7 @@
         "3"
       ],
       "wrongIndex": 4,
-      "options": [
-        "'03'",
-        "03",
-        "'3'",
-        "MARET"
-      ],
+      "options": ["'03'", "03", "'3'", "MARET"],
       "fixIndex": 0,
       "hints": [
         "strftime mengembalikan teks dua digit.",
@@ -193,12 +319,8 @@
       "node": "n3",
       "type": "write",
       "prompt": "Tampilkan pesan yang dikirim pada bulan Maret (bulan 03).",
-      "boleh": [
-        "SELECT"
-      ],
-      "wajib": [
-        "WHERE"
-      ],
+      "boleh": ["SELECT"],
+      "wajib": ["WHERE"],
       "aturanKolom": "minimal",
       "answer": "SELECT * FROM pesan WHERE strftime('%m', dikirim) = '03'",
       "pemeriksa": null,
@@ -213,12 +335,7 @@
       "node": "n5",
       "type": "pilih",
       "prompt": "CASE WHEN nominal >= 1000 THEN 'besar' WHEN nominal >= 500 THEN 'sedang' ELSE 'kecil' END. Pesan bernominal 700 diberi label apa?",
-      "options": [
-        "besar",
-        "kecil",
-        "NULL",
-        "sedang"
-      ],
+      "options": ["besar", "kecil", "NULL", "sedang"],
       "answerIndex": 3,
       "hints": [
         "CASE memeriksa kondisi dari atas ke bawah.",
@@ -229,14 +346,24 @@
     },
     {
       "node": "n5",
+      "type": "lengkapi",
+      "prompt": "Lengkapi query yang memberi label 'tanpa uang' untuk pesan bernominal 0, selain itu 'ada uang'.",
+      "template": "SELECT id, CASE ___ nominal = 0 ___ 'tanpa uang' ___ 'ada uang' END AS jenis FROM pesan",
+      "bank": ["WHEN", "THEN", "ELSE", "IF", "END"],
+      "answer": [0, 1, 2],
+      "hints": [
+        "CASE selalu diikuti syarat.",
+        "Urutannya WHEN syarat, THEN nilai, lalu ELSE nilai cadangan.",
+        "IF bukan bagian dari CASE di SQL."
+      ],
+      "explanation": "CASE WHEN syarat THEN nilai ELSE nilai lain END. Pesan bernominal 0 dapat 'tanpa uang', sisanya 'ada uang'."
+    },
+    {
+      "node": "n5",
       "type": "write",
       "prompt": "Tampilkan id dan kolom kelas: 'besar' bila nominal >= 1000, 'sedang' bila >= 500, selain itu 'kecil'.",
-      "boleh": [
-        "SELECT"
-      ],
-      "wajib": [
-        "CASE"
-      ],
+      "boleh": ["SELECT"],
+      "wajib": ["CASE"],
       "aturanKolom": "minimal",
       "answer": "SELECT id, CASE WHEN nominal >= 1000 THEN 'besar' WHEN nominal >= 500 THEN 'sedang' ELSE 'kecil' END AS kelas FROM pesan",
       "pemeriksa": null,
@@ -251,14 +378,8 @@
       "node": "n6",
       "type": "write",
       "prompt": "Dari pesan yang memuat kata 'transfer' dan dikirim jam 22 ke atas, hitung jumlahnya per kelas nominal (kolom kelas dan total). Kelas: besar >= 1000, sedang >= 500, selain itu kecil.",
-      "boleh": [
-        "SELECT"
-      ],
-      "wajib": [
-        "CASE",
-        "LIKE",
-        "GROUP BY"
-      ],
+      "boleh": ["SELECT"],
+      "wajib": ["CASE", "LIKE", "GROUP BY"],
       "aturanKolom": "minimal",
       "answer": "SELECT CASE WHEN nominal >= 1000 THEN 'besar' WHEN nominal >= 500 THEN 'sedang' ELSE 'kecil' END AS kelas, COUNT(*) AS total FROM pesan WHERE isi LIKE '%transfer%' AND strftime('%H', dikirim) >= '22' GROUP BY kelas",
       "pemeriksa": null,

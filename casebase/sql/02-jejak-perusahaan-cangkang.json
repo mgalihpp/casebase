@@ -3,16 +3,12 @@
   "number": "02",
   "title": "Jejak Perusahaan Cangkang",
   "story": "Sebuah dokumen bocor dari firma hukum di luar negeri. Isinya delapan perusahaan cangkang, dan auditor curiga satu orang bersembunyi di balik banyak perusahaan di Panama untuk menyimpan uang. Semua nama di kasus ini fiktif.",
-  "bukti": [
-    "Delapan perusahaan terdaftar di tiga yurisdiksi.",
-    "Satu nama muncul sebagai pemilik di banyak perusahaan.",
-    "Beberapa perusahaan dimiliki bersama oleh dua orang."
-  ],
   "tersangka": [
     "Hendra Kusuma, pengusaha, banyak tercatat sebagai pemilik",
     "Bagas Pratama, perantara, pemilik di dua perusahaan",
     "Dewi Larasati, konsultan, pemilik di dua perusahaan"
   ],
+  "kesimpulan": "Hendra Kusuma adalah orang di balik perusahaan cangkang itu. Ia tercatat sebagai pemilik di lebih dari dua perusahaan Panama, sedangkan Bagas Pratama dan Dewi Larasati hanya muncul di dua perusahaan. Peran keduanya lebih kecil, jadi auditor memusatkan penyelidikan pada Hendra.",
   "seed": "CREATE TABLE perusahaan (id INTEGER, nama TEXT, negara TEXT, tahun_dibuat INTEGER); INSERT INTO perusahaan VALUES (1,'Delta Horizon Ltd','Panama',2011), (2,'Biru Samudra Corp','Panama',2012), (3,'Karang Emas Inc','Seychelles',2013), (4,'Lintang Holdings','Panama',2014), (5,'Cemara Trading','Bermuda',2015), (6,'Nusa Prima Ltd','Seychelles',2016), (7,'Garuda Mitra Co','Panama',2017), (8,'Tirta Abadi Ltd','Bermuda',2018); CREATE TABLE pemilik (id INTEGER, nama_pemilik TEXT, perusahaan_id INTEGER, persen INTEGER); INSERT INTO pemilik VALUES (1,'Hendra Kusuma',1,60), (2,'Mira Anggraini',1,40), (3,'Hendra Kusuma',2,100), (4,'Dewi Larasati',3,100), (5,'Hendra Kusuma',4,55), (6,'Bagas Pratama',4,45), (7,'Hendra Kusuma',5,100), (8,'Sari Wulandari',6,100), (9,'Bagas Pratama',7,100), (10,'Dewi Larasati',8,50), (11,'Hendra Kusuma',8,50);",
   "nodes": [
     {
@@ -22,7 +18,36 @@
       "topic": "SELECT dan FROM",
       "bukti": "Daftar delapan perusahaan cangkang",
       "cerita": "Kita mulai dari dokumen yang bocor: daftar lengkap perusahaannya.",
-      "pelajaran": "SELECT menentukan kolom yang ingin ditampilkan, dan FROM menunjuk tabel asalnya. Tanda * berarti semua kolom."
+      "pelajaran": "SELECT menentukan kolom yang ingin ditampilkan, dan FROM menunjuk tabel asalnya. Tanda * berarti semua kolom.",
+      "contoh": {
+        "bagian": [
+          {
+            "kode": "SELECT",
+            "arti": "Memulai query untuk mengambil data."
+          },
+          {
+            "kode": "nama, tahun_dibuat",
+            "arti": "Kolom yang ingin ditampilkan, dipisah dengan koma."
+          },
+          {
+            "kode": "FROM perusahaan",
+            "arti": "Data diambil dari tabel perusahaan."
+          }
+        ],
+        "hasil": {
+          "columns": ["nama", "tahun_dibuat"],
+          "rows": [
+            ["Delta Horizon Ltd", 2011],
+            ["Biru Samudra Corp", 2012],
+            ["Karang Emas Inc", 2013],
+            ["Lintang Holdings", 2014],
+            ["Cemara Trading", 2015],
+            ["Nusa Prima Ltd", 2016],
+            ["Garuda Mitra Co", 2017],
+            ["Tirta Abadi Ltd", 2018]
+          ]
+        }
+      }
     },
     {
       "key": "n2",
@@ -31,7 +56,27 @@
       "topic": "WHERE",
       "bukti": "Daftar perusahaan yang terdaftar di Panama",
       "cerita": "Auditor curiga pada Panama. Kita sisihkan perusahaan dari negara lain.",
-      "pelajaran": "WHERE dengan tanda = mencocokkan nilai yang persis sama. Teks ditulis di antara tanda kutip tunggal, misalnya 'Panama'."
+      "pelajaran": "WHERE dengan tanda = mencocokkan nilai yang persis sama. Teks ditulis di antara tanda kutip tunggal, misalnya 'Panama'.",
+      "contoh": {
+        "bagian": [
+          {
+            "kode": "SELECT nama, tahun_dibuat",
+            "arti": "Menampilkan kolom nama dan tahun_dibuat."
+          },
+          {
+            "kode": "FROM perusahaan",
+            "arti": "Data diambil dari tabel perusahaan."
+          },
+          {
+            "kode": "WHERE negara = 'Seychelles'",
+            "arti": "Hanya perusahaan yang negaranya persis Seychelles, ditulis di antara tanda kutip tunggal."
+          }
+        ],
+        "hasil": {
+          "columns": ["nama", "tahun_dibuat"],
+          "rows": [["Karang Emas Inc", 2013], ["Nusa Prima Ltd", 2016]]
+        }
+      }
     },
     {
       "key": "n3",
@@ -40,7 +85,31 @@
       "topic": "ORDER BY dan LIMIT",
       "bukti": "Tiga perusahaan yang paling baru dibuat",
       "cerita": "Perusahaan cangkang sering dibuat terburu-buru menjelang uang dipindahkan. Kita lihat tiga yang paling baru.",
-      "pelajaran": "ORDER BY mengurutkan hasil, DESC membuatnya dari yang terbesar, dan LIMIT membatasi jumlah baris."
+      "pelajaran": "ORDER BY mengurutkan hasil, DESC membuatnya dari yang terbesar, dan LIMIT membatasi jumlah baris.",
+      "contoh": {
+        "bagian": [
+          {
+            "kode": "SELECT nama, tahun_dibuat",
+            "arti": "Menampilkan kolom nama dan tahun_dibuat."
+          },
+          {
+            "kode": "FROM perusahaan",
+            "arti": "Data diambil dari tabel perusahaan."
+          },
+          {
+            "kode": "ORDER BY tahun_dibuat ASC",
+            "arti": "Mengurutkan dari tahun terkecil, jadi perusahaan tertua di atas."
+          },
+          {
+            "kode": "LIMIT 2",
+            "arti": "Hanya dua baris teratas yang ditampilkan."
+          }
+        ],
+        "hasil": {
+          "columns": ["nama", "tahun_dibuat"],
+          "rows": [["Delta Horizon Ltd", 2011], ["Biru Samudra Corp", 2012]]
+        }
+      }
     },
     {
       "key": "n4",
@@ -54,7 +123,38 @@
       "topic": "JOIN",
       "bukti": "Peta pemilik tiap perusahaan",
       "cerita": "Nama perusahaan ada di satu tabel, pemiliknya di tabel lain. Kita sambungkan keduanya untuk tahu siapa di balik tiap perusahaan.",
-      "pelajaran": "JOIN menggabungkan dua tabel. ON menentukan kolom yang harus cocok, misalnya pemilik.perusahaan_id = perusahaan.id."
+      "pelajaran": "JOIN menggabungkan dua tabel. ON menentukan kolom yang harus cocok, misalnya pemilik.perusahaan_id = perusahaan.id.",
+      "contoh": {
+        "bagian": [
+          {
+            "kode": "SELECT nama, nama_pemilik",
+            "arti": "Menampilkan nama perusahaan dan nama pemiliknya."
+          },
+          {
+            "kode": "FROM perusahaan",
+            "arti": "Tabel pertama adalah perusahaan."
+          },
+          {
+            "kode": "JOIN pemilik",
+            "arti": "Tabel pemilik disambungkan ke tabel perusahaan."
+          },
+          {
+            "kode": "ON pemilik.perusahaan_id = perusahaan.id",
+            "arti": "Baris disambung kalau perusahaan_id di pemilik sama dengan id di perusahaan."
+          },
+          {
+            "kode": "WHERE negara = 'Seychelles'",
+            "arti": "Hanya perusahaan di Seychelles yang ditampilkan."
+          }
+        ],
+        "hasil": {
+          "columns": ["nama", "nama_pemilik"],
+          "rows": [
+            ["Karang Emas Inc", "Dewi Larasati"],
+            ["Nusa Prima Ltd", "Sari Wulandari"]
+          ]
+        }
+      }
     },
     {
       "key": "n6",
@@ -70,12 +170,7 @@
       "node": "n1",
       "type": "pilih",
       "prompt": "Kata kunci apa yang menunjuk tabel sumber data?",
-      "options": [
-        "FROM",
-        "WHERE",
-        "LIMIT",
-        "JOIN"
-      ],
+      "options": ["FROM", "WHERE", "LIMIT", "JOIN"],
       "answerIndex": 0,
       "hints": [
         "Kata ini ditulis sebelum nama tabel.",
@@ -88,18 +183,8 @@
       "node": "n1",
       "type": "susun",
       "prompt": "Susun potongan berikut menjadi query SELECT * FROM perusahaan.",
-      "pieces": [
-        "perusahaan",
-        "SELECT",
-        "FROM",
-        "*"
-      ],
-      "answer": [
-        "SELECT",
-        "*",
-        "FROM",
-        "perusahaan"
-      ],
+      "pieces": ["perusahaan", "SELECT", "FROM", "*"],
+      "answer": ["SELECT", "*", "FROM", "perusahaan"],
       "hints": [
         "Query selalu dimulai dengan kata SELECT.",
         "Tanda * berarti semua kolom.",
@@ -111,12 +196,8 @@
       "node": "n1",
       "type": "write",
       "prompt": "Tampilkan semua kolom dan semua baris dari tabel perusahaan.",
-      "boleh": [
-        "SELECT"
-      ],
-      "wajib": [
-        "FROM"
-      ],
+      "boleh": ["SELECT"],
+      "wajib": ["FROM"],
       "aturanKolom": "tepat",
       "answer": "SELECT * FROM perusahaan",
       "pemeriksa": null,
@@ -131,59 +212,18 @@
       "node": "n2",
       "type": "tebak",
       "prompt": "Ketuk semua baris yang lolos WHERE negara = 'Panama'.",
-      "columns": [
-        "id",
-        "nama",
-        "negara"
-      ],
+      "columns": ["id", "nama", "negara"],
       "rows": [
-        [
-          1,
-          "Delta Horizon Ltd",
-          "Panama"
-        ],
-        [
-          2,
-          "Biru Samudra Corp",
-          "Panama"
-        ],
-        [
-          3,
-          "Karang Emas Inc",
-          "Seychelles"
-        ],
-        [
-          4,
-          "Lintang Holdings",
-          "Panama"
-        ],
-        [
-          5,
-          "Cemara Trading",
-          "Bermuda"
-        ],
-        [
-          6,
-          "Nusa Prima Ltd",
-          "Seychelles"
-        ],
-        [
-          7,
-          "Garuda Mitra Co",
-          "Panama"
-        ],
-        [
-          8,
-          "Tirta Abadi Ltd",
-          "Bermuda"
-        ]
+        [1, "Delta Horizon Ltd", "Panama"],
+        [2, "Biru Samudra Corp", "Panama"],
+        [3, "Karang Emas Inc", "Seychelles"],
+        [4, "Lintang Holdings", "Panama"],
+        [5, "Cemara Trading", "Bermuda"],
+        [6, "Nusa Prima Ltd", "Seychelles"],
+        [7, "Garuda Mitra Co", "Panama"],
+        [8, "Tirta Abadi Ltd", "Bermuda"]
       ],
-      "answer": [
-        0,
-        1,
-        3,
-        6
-      ],
+      "answer": [0, 1, 3, 6],
       "hints": [
         "Lihat kolom negara tiap baris.",
         "Panama muncul di empat baris.",
@@ -193,14 +233,24 @@
     },
     {
       "node": "n2",
+      "type": "lengkapi",
+      "prompt": "Lengkapi query untuk menampilkan perusahaan yang terdaftar di Bermuda.",
+      "template": "SELECT * FROM perusahaan ___ negara = ___",
+      "bank": ["WHERE", "ORDER BY", "'Bermuda'", "Bermuda", "LIMIT"],
+      "answer": [0, 2],
+      "hints": [
+        "Celah pertama adalah kata kunci untuk menyaring baris.",
+        "Celah kedua adalah nilai teks yang dicari.",
+        "Teks harus ditulis di antara tanda kutip tunggal."
+      ],
+      "explanation": "WHERE negara = 'Bermuda' menyisakan perusahaan di Bermuda. Tanpa tanda kutip, Bermuda dibaca sebagai nama kolom, bukan teks."
+    },
+    {
+      "node": "n2",
       "type": "write",
       "prompt": "Tampilkan perusahaan yang terdaftar di Panama.",
-      "boleh": [
-        "SELECT"
-      ],
-      "wajib": [
-        "WHERE"
-      ],
+      "boleh": ["SELECT"],
+      "wajib": ["WHERE"],
       "aturanKolom": "minimal",
       "answer": "SELECT * FROM perusahaan WHERE negara = 'Panama'",
       "pemeriksa": null,
@@ -210,6 +260,19 @@
         "SELECT * FROM perusahaan WHERE negara = '___'"
       ],
       "explanation": "WHERE negara = 'Panama' menyisakan empat perusahaan yang terdaftar di Panama."
+    },
+    {
+      "node": "n3",
+      "type": "pilih",
+      "prompt": "Kata kunci apa yang membatasi jumlah baris yang ditampilkan?",
+      "options": ["LIMIT", "ORDER BY", "WHERE", "DESC"],
+      "answerIndex": 0,
+      "hints": [
+        "Kata ini ditulis paling akhir di query.",
+        "Kata ini diikuti sebuah angka.",
+        "Contohnya ___ 3 untuk tiga baris."
+      ],
+      "explanation": "LIMIT membatasi jumlah baris. ORDER BY mengurutkan, WHERE menyaring, dan DESC mengatur arah urutan."
     },
     {
       "node": "n3",
@@ -240,13 +303,8 @@
       "node": "n3",
       "type": "write",
       "prompt": "Tampilkan 3 perusahaan yang paling baru dibuat.",
-      "boleh": [
-        "SELECT"
-      ],
-      "wajib": [
-        "ORDER BY",
-        "LIMIT"
-      ],
+      "boleh": ["SELECT"],
+      "wajib": ["ORDER BY", "LIMIT"],
       "aturanKolom": "minimal",
       "answer": "SELECT * FROM perusahaan ORDER BY tahun_dibuat DESC LIMIT 3",
       "pemeriksa": null,
@@ -273,18 +331,27 @@
         "Hendra Kusuma · perusahaan_id 5",
         "Sari Wulandari · perusahaan_id 6"
       ],
-      "answer": [
-        1,
-        2,
-        3,
-        0
-      ],
+      "answer": [1, 2, 3, 0],
       "hints": [
         "JOIN mencocokkan perusahaan.id dengan pemilik.perusahaan_id.",
         "Cari angka yang sama di kedua sisi.",
         "Perusahaan id 3 berpasangan dengan perusahaan_id 3."
       ],
       "explanation": "Setiap pemilik menunjuk perusahaannya lewat perusahaan_id. Kunci yang sama berarti pasangan yang sama."
+    },
+    {
+      "node": "n5",
+      "type": "lengkapi",
+      "prompt": "Lengkapi query untuk menampilkan pemilik perusahaan yang terdaftar di Bermuda.",
+      "template": "SELECT nama_pemilik, persen FROM pemilik ___ perusahaan ___ pemilik.perusahaan_id = perusahaan.id WHERE negara = 'Bermuda'",
+      "bank": ["JOIN", "ON", "WHERE", "GROUP BY", "AS"],
+      "answer": [0, 1],
+      "hints": [
+        "Celah pertama menyambungkan tabel kedua.",
+        "Celah kedua diikuti kolom yang harus cocok.",
+        "Pakai JOIN lalu ON."
+      ],
+      "explanation": "JOIN perusahaan menyambungkan tabel perusahaan ke pemilik, dan ON menyebut kolom yang dicocokkan. Setelah itu kolom negara bisa disaring."
     },
     {
       "node": "n5",
@@ -318,12 +385,8 @@
       "node": "n5",
       "type": "write",
       "prompt": "Tampilkan nama perusahaan beserta nama pemiliknya. Gabungkan tabel perusahaan dan pemilik.",
-      "boleh": [
-        "SELECT"
-      ],
-      "wajib": [
-        "JOIN"
-      ],
+      "boleh": ["SELECT"],
+      "wajib": ["JOIN"],
       "aturanKolom": "minimal",
       "answer": "SELECT nama, nama_pemilik FROM perusahaan JOIN pemilik ON pemilik.perusahaan_id = perusahaan.id",
       "pemeriksa": null,
@@ -338,14 +401,8 @@
       "node": "n6",
       "type": "write",
       "prompt": "Tampilkan pemilik yang tercatat di lebih dari 2 perusahaan Panama.",
-      "boleh": [
-        "SELECT"
-      ],
-      "wajib": [
-        "JOIN",
-        "GROUP BY",
-        "HAVING"
-      ],
+      "boleh": ["SELECT"],
+      "wajib": ["JOIN", "GROUP BY", "HAVING"],
       "aturanKolom": "minimal",
       "answer": "SELECT nama_pemilik FROM perusahaan JOIN pemilik ON pemilik.perusahaan_id = perusahaan.id WHERE negara = 'Panama' GROUP BY nama_pemilik HAVING COUNT(*) > 2",
       "pemeriksa": null,

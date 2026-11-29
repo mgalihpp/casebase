@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { Mascot, type MascotMood } from "@/components/ui/mascot";
 import { buttonPrimary, pageClass } from "@/components/ui/styles";
+import { GiftChest } from "@/features/course/components/gift-chest";
 import { findCourse } from "@/features/course/data";
 import {
   useCourseList,
@@ -12,7 +13,6 @@ import {
   useOpenChest,
 } from "@/features/course/hooks";
 import { useStreak } from "@/features/progress/hooks";
-import { GiftChest } from "@/features/course/components/gift-chest";
 
 type Props = { courseId: string };
 
@@ -44,6 +44,24 @@ function CheckIcon({ size, stroke = 3 }: IconProps) {
       aria-hidden="true"
     >
       <path d="M5 12.5l4.5 4.5L19 7.5" />
+    </svg>
+  );
+}
+
+function PaperclipIcon({ size, stroke = 2.4 }: IconProps) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width={size}
+      height={size}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={stroke}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M21 11.5l-8.6 8.6a5 5 0 0 1-7.1-7.1l8.6-8.6a3.3 3.3 0 0 1 4.7 4.7l-8.6 8.6a1.7 1.7 0 0 1-2.4-2.4l7.9-7.9" />
     </svg>
   );
 }
@@ -272,7 +290,13 @@ export function LearnScreen({ courseId }: Props) {
   const [scrollY, setScrollY] = useState(0);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [streakOpen, setStreakOpen] = useState(false);
-  const [selectedKey, setSelectedKey] = useState<string | null>(null);
+  const [selectedNode, setSelectedNode] = useState<{
+    caseId: string;
+    key: string;
+  } | null>(null);
+  const [currentSide, setCurrentSide] = useState<"above" | "below" | null>(
+    null,
+  );
 
   useEffect(() => {
     const onScroll = () => setScrollY(window.scrollY);
@@ -283,6 +307,33 @@ export function LearnScreen({ courseId }: Props) {
       clearTimeout(pokeTimer.current);
     };
   }, []);
+
+  // Tombol "Ke misi sekarang" hanya muncul saat misi aktif ada di luar layar.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: data memicu ukur ulang setelah peta dirender
+  useEffect(() => {
+    const measure = () => {
+      const node = document.querySelector("[data-current-node]");
+      if (!node) return setCurrentSide(null);
+      const rect = node.getBoundingClientRect();
+      setCurrentSide(
+        rect.bottom < 56
+          ? "above"
+          : rect.top > window.innerHeight - 120
+            ? "below"
+            : null,
+      );
+    };
+    measure();
+    // Animasi masuk halaman menggeser posisi node sebentar, jadi ukur lagi setelahnya.
+    const settle = setTimeout(measure, 800);
+    window.addEventListener("scroll", measure, { passive: true });
+    window.addEventListener("resize", measure);
+    return () => {
+      clearTimeout(settle);
+      window.removeEventListener("scroll", measure);
+      window.removeEventListener("resize", measure);
+    };
+  }, [data]);
 
   useEffect(() => {
     if (!notice) return;
@@ -397,7 +448,10 @@ export function LearnScreen({ courseId }: Props) {
     </header>
   );
 
-  const pct = data?.total ? Math.round((data.done / data.total) * 100) : 0;
+  // Progres kursus dihitung dari kasus yang selesai; progres misi kasus aktif ada di kartu kasus.
+  const casesDone = data.cases.filter((item) => item.status === "done").length;
+  const casesTotal = data.cases.length;
+  const pct = casesTotal > 0 ? Math.round((casesDone / casesTotal) * 100) : 0;
 
   const sheets = (
     <>
@@ -436,7 +490,7 @@ export function LearnScreen({ courseId }: Props) {
                       {isCurrent && data ? (
                         <>
                           <span className="mt-1.5 block text-[13px] font-semibold text-ink">
-                            {data.done} dari {data.total} misi selesai
+                            {casesDone} dari {casesTotal} kasus selesai
                           </span>
                           <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-line">
                             <span
@@ -560,12 +614,6 @@ export function LearnScreen({ courseId }: Props) {
 
   const nodes = data.nodes;
   const currentIndex = nodes.findIndex((node) => node.status === "current");
-  // Durasi kedipan jejak mengikuti panjang jalur yang sudah ditempuh, seperti di desain.
-  const walkedNodes = Math.min(
-    currentIndex < 0 ? nodes.length : currentIndex,
-    nodes.length - 1,
-  );
-  const footprintDuration = `${(walkedNodes * 3 * 0.16 + 1.4).toFixed(2)}s`;
   const current = currentIndex >= 0 ? nodes[currentIndex] : undefined;
   const lastNode = nodes[nodes.length - 1];
   const chips = nodes
@@ -573,8 +621,19 @@ export function LearnScreen({ courseId }: Props) {
     .map((node) => node.topic as string);
   const nextCase =
     data.cases[data.cases.findIndex((item) => item.id === data.case?.id) + 1];
-  const selectedIndex = nodes.findIndex((node) => node.key === selectedKey);
-  const selected = selectedIndex >= 0 ? nodes[selectedIndex] : undefined;
+  const currentCaseId = data.case.id;
+  const selectedCase = selectedNode
+    ? [...data.previous, { id: currentCaseId, nodes }].find(
+        (item) => item.id === selectedNode.caseId,
+      )
+    : undefined;
+  const selectedIndex = selectedCase
+    ? selectedCase.nodes.findIndex((node) => node.key === selectedNode?.key)
+    : -1;
+  const selected =
+    selectedCase && selectedIndex >= 0
+      ? selectedCase.nodes[selectedIndex]
+      : undefined;
   const ctaLabel = !current
     ? "Ulangi interogasi"
     : current.type === "chest"
@@ -591,6 +650,167 @@ export function LearnScreen({ courseId }: Props) {
     }, 2600);
   }
 
+  const mascotName = meta.abbr;
+
+  function renderPath(
+    pathNodes: typeof nodes,
+    caseId: string,
+    className: string,
+  ) {
+    const currentIndex = pathNodes.findIndex(
+      (node) => node.status === "current",
+    );
+    // Durasi kedipan jejak mengikuti panjang jalur yang sudah ditempuh, seperti di desain.
+    const walkedNodes = Math.min(
+      currentIndex < 0 ? pathNodes.length : currentIndex,
+      pathNodes.length - 1,
+    );
+    const footprintDuration = `${(walkedNodes * 3 * 0.16 + 1.4).toFixed(2)}s`;
+
+    return (
+      <ol className={`flex flex-col items-center pb-2 ${className}`}>
+        {pathNodes.map((node, index) => {
+          const isChest = node.type === "chest";
+          const isBoss = node.type === "boss";
+          const isCurrent = node.status === "current";
+          const isRetry = node.status === "retry";
+          const x = OFFSETS[index % OFFSETS.length] ?? 0;
+          const prevX = OFFSETS[(index - 1) % OFFSETS.length] ?? 0;
+          const label =
+            node.title ??
+            (isChest ? "Kotak bukti" : isBoss ? "Interogasi" : "Misi");
+          const tag = isRetry
+            ? "ULANGI"
+            : isChest
+              ? "BUKA"
+              : isBoss
+                ? "INTEROGASI"
+                : "MULAI";
+          const stepState: "walked" | "walking" | "ahead" =
+            index <= currentIndex || currentIndex < 0
+              ? index === currentIndex
+                ? "walking"
+                : "walked"
+              : "ahead";
+
+          return (
+            <li key={node.key} className="contents">
+              {index > 0 ? (
+                <Footprints
+                  from={prevX}
+                  to={x}
+                  stepIndex={index - 1}
+                  state={stepState}
+                  duration={footprintDuration}
+                />
+              ) : null}
+              <div className="relative flex h-[76px] w-full justify-center">
+                <div
+                  className="relative h-[72px] w-[72px]"
+                  style={{ transform: `translateX(${x}px)` }}
+                >
+                  <div
+                    data-current-node={isCurrent ? "" : undefined}
+                    className="node-pop absolute inset-0"
+                    style={{
+                      animationDelay: `${(index * 0.07).toFixed(2)}s`,
+                    }}
+                  >
+                    {isCurrent || isRetry ? (
+                      <>
+                        {isCurrent ? (
+                          <>
+                            <span
+                              aria-hidden="true"
+                              className="node-ring pointer-events-none absolute -left-2.5 -top-2.5 h-[92px] w-[92px] rounded-full border-[5px] border-ind"
+                            />
+                            <span
+                              aria-hidden="true"
+                              className="node-ring pointer-events-none absolute -left-2.5 -top-2.5 h-[92px] w-[92px] rounded-full border-[5px] border-ind [animation-delay:0.9s]"
+                            />
+                          </>
+                        ) : null}
+                        <span
+                          className={`node-tag absolute -top-[46px] left-1/2 whitespace-nowrap rounded-[10px] border-[1.5px] border-line bg-white px-2.5 py-1.5 font-display text-xs font-black tracking-[0.1em] shadow-[0_3px_0_#E4E1F0] ${isRetry ? "text-bad" : "text-ind"}`}
+                        >
+                          {tag}
+                        </span>
+                      </>
+                    ) : null}
+                    <button
+                      type="button"
+                      onClick={() => setSelectedNode({ caseId, key: node.key })}
+                      aria-haspopup="dialog"
+                      aria-label={`${label}, ${statusLabel(node.status)}${node.bukti ? ", ada bukti tercatat" : ""}`}
+                      className="relative block rounded-full"
+                    >
+                      {node.bukti ? (
+                        <span
+                          aria-hidden="true"
+                          className="absolute left-[calc(100%-10px)] -top-1.5 z-[1] flex -rotate-6 items-center gap-1 rounded-lg border-[1.5px] border-[#A5D8E6] bg-[#E6F6FA] px-1.5 py-1 font-display text-[11px] font-black tracking-[0.08em] text-[#0E7490] shadow-[0_2px_0_#A5D8E6]"
+                        >
+                          <PaperclipIcon size={13} />
+                          BUKTI
+                        </span>
+                      ) : null}
+                      <span
+                        className={`relative grid h-[66px] w-[72px] place-items-center rounded-full transition active:translate-y-1 ${isCurrent ? "node-breathe" : ""}`}
+                        style={nodeStyle(node.status, isChest)}
+                      >
+                        {isChest ? <ChestIcon size={30} /> : null}
+                        {!isChest && node.status === "done" ? (
+                          <CheckIcon size={32} />
+                        ) : null}
+                        {!isChest && isCurrent && !isBoss ? (
+                          <StarIcon size={30} />
+                        ) : null}
+                        {!isChest && isBoss && isCurrent ? (
+                          <SearchIcon size={30} />
+                        ) : null}
+                        {isRetry ? (
+                          <span
+                            aria-hidden="true"
+                            className="font-display text-[34px] font-black leading-none"
+                          >
+                            !
+                          </span>
+                        ) : null}
+                        {!isChest && node.status === "locked" ? (
+                          <LockIcon size={26} />
+                        ) : null}
+                      </span>
+                    </button>
+                    {isCurrent ? (
+                      <>
+                        <button
+                          type="button"
+                          aria-label={`Sapa ${mascotName}`}
+                          onClick={poke}
+                          className="absolute -top-5 h-[84px] w-[84px]"
+                          style={{ left: x >= 0 ? -100 : 88 }}
+                        >
+                          <Mascot name={mascotName} size={84} mood={mood} />
+                        </button>
+                        {tip ? (
+                          <p
+                            className="bubble-in absolute -top-[76px] z-10 w-[170px] rounded-[14px] border-[1.5px] border-line bg-white px-[11px] py-[9px] text-[13px] font-semibold leading-[1.4] shadow-[0_6px_16px_rgba(30,27,58,0.12)]"
+                            style={{ left: x >= 0 ? -112 : 52 }}
+                          >
+                            {tip}
+                          </p>
+                        ) : null}
+                      </>
+                    ) : null}
+                  </div>
+                </div>
+              </div>
+            </li>
+          );
+        })}
+      </ol>
+    );
+  }
+
   return (
     <>
       {nav}
@@ -604,6 +824,28 @@ export function LearnScreen({ courseId }: Props) {
           </p>
         </div>
       ) : null}
+      {currentSide ? (
+        <div className="pointer-events-none fixed inset-x-0 top-[62px] z-20 mx-auto flex max-w-[430px] justify-center">
+          <button
+            type="button"
+            onClick={() =>
+              document.querySelector("[data-current-node]")?.scrollIntoView({
+                block: "center",
+                behavior: window.matchMedia("(prefers-reduced-motion: reduce)")
+                  .matches
+                  ? "instant"
+                  : "smooth",
+              })
+            }
+            className="pointer-events-auto flex min-h-9 items-center gap-1.5 rounded-full border border-line bg-white px-3.5 font-body text-[13px] font-bold text-ind shadow-[0_4px_12px_rgba(30,27,58,0.14)]"
+          >
+            <span aria-hidden="true">
+              {currentSide === "above" ? "↑" : "↓"}
+            </span>
+            Ke misi sekarang
+          </button>
+        </div>
+      ) : null}
       <main className={`${pageClass} anim-tab-in pb-32 pt-14`}>
         <h1 className="px-0 pt-0.5 font-display text-[34px] font-black leading-[41px] tracking-[0.2px]">
           Belajar
@@ -611,18 +853,38 @@ export function LearnScreen({ courseId }: Props) {
         <div className="mt-1 flex items-baseline justify-between gap-3">
           <p className="text-[15px] font-semibold text-ink">{meta.name}</p>
           <p className="text-sm text-ink-soft">
-            {data.done} dari {data.total} misi selesai
+            {casesDone} dari {casesTotal} kasus selesai
           </p>
         </div>
         <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-[#D9D6E8]">
           <div
             className="h-full rounded-full bg-[#0E7490]"
-            style={{
-              width: `${data.total > 0 ? (data.done / data.total) * 100 : 0}%`,
-            }}
+            style={{ width: `${pct}%` }}
           />
         </div>
 
+        {data.previous.map((item) => (
+          <section
+            key={item.id}
+            aria-label={`Kasus ${item.number}, selesai`}
+            className="mt-6"
+          >
+            <div className="flex items-center gap-3 rounded-2xl border border-line bg-white px-3.5 py-3">
+              <span className="grid h-10 w-10 flex-none place-items-center rounded-xl bg-[#0E7490] text-white">
+                <CheckIcon size={22} />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-[13px] font-semibold text-ink-soft">
+                  Kasus {item.number} sudah selesai
+                </span>
+                <span className="block truncate font-display text-[17px] font-extrabold">
+                  {item.title}
+                </span>
+              </span>
+            </div>
+            {renderPath(item.nodes, item.id, "mt-10")}
+          </section>
+        ))}
         <div className="sticky top-14 z-10 -mx-4 mt-1.5 bg-gradient-to-b from-app from-[78%] to-app/0 px-4 pb-3.5 pt-2">
           <section
             aria-label="Kasus aktif"
@@ -691,136 +953,7 @@ export function LearnScreen({ courseId }: Props) {
           </section>
         </div>
 
-        <ol className="mt-[52px] flex flex-col items-center pb-2">
-          {nodes.map((node, index) => {
-            const isChest = node.type === "chest";
-            const isBoss = node.type === "boss";
-            const isCurrent = node.status === "current";
-            const isRetry = node.status === "retry";
-            const x = OFFSETS[index % OFFSETS.length] ?? 0;
-            const prevX = OFFSETS[(index - 1) % OFFSETS.length] ?? 0;
-            const label =
-              node.title ??
-              (isChest ? "Kotak bukti" : isBoss ? "Interogasi" : "Misi");
-            const tag = isRetry
-              ? "ULANGI"
-              : isChest
-                ? "BUKA"
-                : isBoss
-                  ? "INTEROGASI"
-                  : "MULAI";
-            const stepState: "walked" | "walking" | "ahead" =
-              index <= currentIndex || currentIndex < 0
-                ? index === currentIndex
-                  ? "walking"
-                  : "walked"
-                : "ahead";
-
-            return (
-              <li key={node.key} className="contents">
-                {index > 0 ? (
-                  <Footprints
-                    from={prevX}
-                    to={x}
-                    stepIndex={index - 1}
-                    state={stepState}
-                    duration={footprintDuration}
-                  />
-                ) : null}
-                <div className="relative flex h-[76px] w-full justify-center">
-                  <div
-                    className="relative h-[72px] w-[72px]"
-                    style={{ transform: `translateX(${x}px)` }}
-                  >
-                    <div
-                      className="node-pop absolute inset-0"
-                      style={{
-                        animationDelay: `${(index * 0.07).toFixed(2)}s`,
-                      }}
-                    >
-                      {isCurrent || isRetry ? (
-                        <>
-                          {isCurrent ? (
-                            <>
-                              <span
-                                aria-hidden="true"
-                                className="node-ring pointer-events-none absolute -left-2.5 -top-2.5 h-[92px] w-[92px] rounded-full border-[5px] border-ind"
-                              />
-                              <span
-                                aria-hidden="true"
-                                className="node-ring pointer-events-none absolute -left-2.5 -top-2.5 h-[92px] w-[92px] rounded-full border-[5px] border-ind [animation-delay:0.9s]"
-                              />
-                            </>
-                          ) : null}
-                          <span
-                            className={`node-tag absolute -top-[46px] left-1/2 whitespace-nowrap rounded-[10px] border-[1.5px] border-line bg-white px-2.5 py-1.5 font-display text-xs font-black tracking-[0.1em] shadow-[0_3px_0_#E4E1F0] ${isRetry ? "text-bad" : "text-ind"}`}
-                          >
-                            {tag}
-                          </span>
-                        </>
-                      ) : null}
-                      <button
-                        type="button"
-                        onClick={() => setSelectedKey(node.key)}
-                        aria-haspopup="dialog"
-                        aria-label={`${label}, ${statusLabel(node.status)}`}
-                        className="relative block rounded-full"
-                      >
-                        <span
-                          className={`relative grid h-[66px] w-[72px] place-items-center rounded-full transition active:translate-y-1 ${isCurrent ? "node-breathe" : ""}`}
-                          style={nodeStyle(node.status, isChest)}
-                        >
-                          {isChest ? <ChestIcon size={30} /> : null}
-                          {!isChest && node.status === "done" ? (
-                            <CheckIcon size={32} />
-                          ) : null}
-                          {!isChest && isCurrent && !isBoss ? (
-                            <StarIcon size={30} />
-                          ) : null}
-                          {!isChest && isBoss && isCurrent ? (
-                            <SearchIcon size={30} />
-                          ) : null}
-                          {isRetry ? (
-                            <span
-                              aria-hidden="true"
-                              className="font-display text-[34px] font-black leading-none"
-                            >
-                              !
-                            </span>
-                          ) : null}
-                          {!isChest && node.status === "locked" ? (
-                            <LockIcon size={26} />
-                          ) : null}
-                        </span>
-                      </button>
-                      {isCurrent ? (
-                        <>
-                          <button
-                            type="button"
-                            aria-label={`Sapa ${meta.abbr}`}
-                            onClick={poke}
-                            className="absolute -top-5 h-[84px] w-[84px]"
-                            style={{ left: x >= 0 ? -100 : 88 }}
-                          >
-                            <Mascot name={meta.abbr} size={84} mood={mood} />
-                          </button>
-                          {tip ? (
-                            <p
-                              className="bubble-in absolute -top-[76px] z-10 w-[170px] rounded-[14px] border-[1.5px] border-line bg-white px-[11px] py-[9px] text-[13px] font-semibold leading-[1.4] shadow-[0_6px_16px_rgba(30,27,58,0.12)]"
-                              style={{ left: x >= 0 ? -112 : 52 }}
-                            >
-                              {tip}
-                            </p>
-                          ) : null}
-                        </>
-                      ) : null}
-                    </div>
-                  </div>
-                </div>
-              </li>
-            );
-          })}
-        </ol>
+        {renderPath(nodes, currentCaseId, "mt-[52px]")}
 
         <button
           type="button"
@@ -858,7 +991,7 @@ export function LearnScreen({ courseId }: Props) {
       <div className="pointer-events-none fixed inset-x-0 bottom-[calc(60px+env(safe-area-inset-bottom,0px))] z-10 mx-auto max-w-[430px] bg-gradient-to-b from-app/0 from-0% to-app to-[38%] px-4 pb-3 pt-[18px]">
         {!current ? (
           <Link
-            href={`/belajar/${courseId}/misi/${lastNode.key}`}
+            href={`/belajar/${courseId}/misi/${lastNode.key}?kasus=${currentCaseId}`}
             className={`${buttonPrimary} pointer-events-auto gap-2`}
           >
             <PlayIcon size={18} />
@@ -867,7 +1000,9 @@ export function LearnScreen({ courseId }: Props) {
         ) : (
           <button
             type="button"
-            onClick={() => setSelectedKey(current.key)}
+            onClick={() =>
+              setSelectedNode({ caseId: currentCaseId, key: current.key })
+            }
             className={`${buttonPrimary} pointer-events-auto gap-2`}
           >
             <PlayIcon size={18} />
@@ -879,21 +1014,26 @@ export function LearnScreen({ courseId }: Props) {
       {sheets}
       <BottomSheet
         open={selected !== undefined}
-        onClose={() => setSelectedKey(null)}
+        onClose={() => setSelectedNode(null)}
         title={selected ? (selected.title ?? nodeFallbackTitle(selected)) : ""}
       >
         {selected ? (
           <NodeDetail
             node={selected}
             index={selectedIndex}
-            total={nodes.length}
+            total={selectedCase?.nodes.length ?? nodes.length}
             courseId={courseId}
-            onClose={() => setSelectedKey(null)}
+            caseId={selectedCase?.id ?? currentCaseId}
+            onClose={() => setSelectedNode(null)}
             claiming={openChest.isPending}
             onOpenChest={() => {
-              if (!selected) return;
+              if (!selected || !selectedCase) return;
               openChest.mutate(
-                { courseId, nodeKey: selected.key },
+                {
+                  courseId,
+                  caseId: selectedCase.id,
+                  nodeKey: selected.key,
+                },
                 {
                   onSuccess: ({ gained }) =>
                     setNotice(
@@ -918,6 +1058,7 @@ function NodeDetail({
   index,
   total,
   courseId,
+  caseId,
   onClose,
   onOpenChest,
   claiming,
@@ -926,6 +1067,7 @@ function NodeDetail({
   index: number;
   total: number;
   courseId: string;
+  caseId: string;
   onClose: () => void;
   onOpenChest: () => void;
   claiming: boolean;
@@ -945,17 +1087,14 @@ function NodeDetail({
     return (
       <div className="flex flex-col">
         <p className="text-sm font-semibold text-ink-soft">{meta}</p>
-        <ChestReward
-          coins={node.coins ?? 5}
-          claimed={node.status === "done"}
-        />
+        <ChestReward coins={node.coins ?? 5} claimed={node.claimed} />
         <button
           type="button"
           onClick={onOpenChest}
-          disabled={node.status === "done" || claiming}
+          disabled={node.claimed || claiming}
           className={`${buttonPrimary} mt-[18px] disabled:opacity-60`}
         >
-          {node.status === "done"
+          {node.claimed
             ? "Sudah diklaim"
             : claiming
               ? "Mengklaim…"
@@ -989,13 +1128,30 @@ function NodeDetail({
           ? "Kamu sudah menuntaskan misi ini. Ulangi kapan saja untuk latihan."
           : "Selesaikan misi ini untuk menambah bukti ke berkasmu."}
       </p>
+      {node.bukti ? (
+        <Link
+          href={`/berkas/${caseId}`}
+          onClick={onClose}
+          className="mt-3 flex items-start gap-3 rounded-2xl border-[1.5px] border-[#A5D8E6] bg-[#E6F6FA] p-3"
+        >
+          <span className="grid h-9 w-9 flex-none place-items-center rounded-xl bg-white text-[#0E7490]">
+            <PaperclipIcon size={20} stroke={2.2} />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block font-display text-[13px] font-black text-[#0E7490]">
+              Lampiran bukti · tercatat di berkas
+            </span>
+            <span className="block text-[15px] leading-snug">{node.bukti}</span>
+          </span>
+        </Link>
+      ) : null}
       <div className="mt-3 flex flex-wrap gap-2">
         <span className="rounded-full bg-[#FEF3C7] px-2.5 py-1.5 text-[13px] font-semibold text-[#78350F]">
           {xp}
         </span>
       </div>
       <Link
-        href={`/belajar/${courseId}/misi/${node.key}`}
+        href={`/belajar/${courseId}/misi/${node.key}?kasus=${caseId}`}
         onClick={onClose}
         className={`${buttonPrimary} mt-[18px]`}
       >
@@ -1005,19 +1161,15 @@ function NodeDetail({
   );
 }
 
-function ChestReward({
-  coins,
-  claimed,
-}: {
-  coins: number;
-  claimed: boolean;
-}) {
+function ChestReward({ coins, claimed }: { coins: number; claimed: boolean }) {
+  const [claimedOnMount] = useState(claimed);
+  const justClaimed = claimed && !claimedOnMount;
   return (
     <div className="mt-3 flex items-center justify-center gap-5 rounded-2xl bg-app py-5">
       <GiftChest claimed={claimed} />
       <span
         key={claimed ? "claimed" : "open"}
-        className={`flex items-center gap-1.5 font-display text-[32px] font-black leading-none ${claimed ? "anim-pop-in text-[#D97706]" : "text-ink-soft"}`}
+        className={`relative z-[1] flex items-center gap-1.5 font-display text-[32px] font-black leading-none ${claimed ? "text-[#D97706]" : "text-ink-soft"} ${justClaimed ? "gift-reward-out" : ""}`}
       >
         <CoinIcon size={32} />+{coins}
       </span>

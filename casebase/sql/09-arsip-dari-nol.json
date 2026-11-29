@@ -3,14 +3,8 @@
   "number": "09",
   "title": "Arsip dari Nol",
   "story": "Kantor polisi baru saja membuka divisi kejahatan keuangan. Arsip digitalnya masih kosong, dan kamu dipercaya merancang tabel, kolom, dan aturannya agar data tetap rapi sejak hari pertama.",
-  "bukti": [
-    "Arsip lama baru memuat dua kasus.",
-    "Belum ada tabel petugas, saksi, dan barang bukti.",
-    "Setiap barang bukti harus terkait ke satu arsip."
-  ],
-  "tersangka": [
-    "Inspektur Ratna, kepala divisi baru"
-  ],
+  "tersangka": ["Inspektur Ratna, kepala divisi baru"],
+  "kesimpulan": "Kasus ini tidak punya pelaku. Divisi kejahatan keuangan kini punya tabel petugas_kasus yang terhubung ke arsip_kasus lewat arsip_id, dengan Inspektur Ratna sebagai petugas pertama. Dengan aturan itu, data tetap rapi sejak hari pertama.",
   "seed": "CREATE TABLE arsip_kasus (id INTEGER PRIMARY KEY, judul TEXT NOT NULL); INSERT INTO arsip_kasus VALUES (1,'Pencurian di Gudang'), (2,'Jejak Perusahaan Cangkang');",
   "nodes": [
     {
@@ -20,7 +14,27 @@
       "topic": "CREATE TABLE",
       "bukti": "Tabel petugas",
       "cerita": "Divisi baru butuh daftar petugas. Kita buat tabelnya dulu.",
-      "pelajaran": "CREATE TABLE membuat tabel baru. Setiap kolom ditulis dengan nama dan tipe datanya, misalnya id INTEGER."
+      "pelajaran": "CREATE TABLE membuat tabel baru. Setiap kolom ditulis dengan nama dan tipe datanya, misalnya id INTEGER.",
+      "contoh": {
+        "bagian": [
+          {
+            "kode": "CREATE TABLE ruangan (",
+            "arti": "Membuat tabel baru bernama ruangan, daftar kolomnya ditulis di dalam kurung."
+          },
+          {
+            "kode": "nomor INTEGER,",
+            "arti": "Kolom nomor berisi angka bulat."
+          },
+          {
+            "kode": "lantai INTEGER,",
+            "arti": "Kolom lantai juga berisi angka bulat. Antarkolom dipisah koma."
+          },
+          {
+            "kode": "nama TEXT)",
+            "arti": "Kolom nama berisi teks, lalu kurung ditutup."
+          }
+        ]
+      }
     },
     {
       "key": "n2",
@@ -29,7 +43,27 @@
       "topic": "PRIMARY KEY dan NOT NULL",
       "bukti": "Tabel saksi dengan aturan wajib isi",
       "cerita": "Data saksi harus rapi: setiap saksi punya id unik dan namanya wajib diisi.",
-      "pelajaran": "PRIMARY KEY menjamin id tidak kembar, dan NOT NULL melarang kolom dibiarkan kosong."
+      "pelajaran": "PRIMARY KEY menjamin id tidak kembar, dan NOT NULL melarang kolom dibiarkan kosong.",
+      "contoh": {
+        "bagian": [
+          {
+            "kode": "CREATE TABLE petugas_jaga (",
+            "arti": "Membuat tabel baru bernama petugas_jaga."
+          },
+          {
+            "kode": "kode INTEGER PRIMARY KEY,",
+            "arti": "Kolom kode jadi pengenal unik, jadi dua petugas tidak bisa punya kode yang sama."
+          },
+          {
+            "kode": "nama TEXT NOT NULL,",
+            "arti": "Kolom nama wajib diisi, baris tanpa nama akan ditolak."
+          },
+          {
+            "kode": "regu TEXT)",
+            "arti": "Kolom regu tanpa aturan tambahan, jadi boleh dibiarkan kosong."
+          }
+        ]
+      }
     },
     {
       "key": "n3",
@@ -38,7 +72,34 @@
       "topic": "ALTER TABLE",
       "bukti": "Kolom status di arsip kasus",
       "cerita": "Arsip kasus perlu menyimpan status penyelidikan, padahal tabelnya sudah terlanjur dibuat.",
-      "pelajaran": "ALTER TABLE ... ADD COLUMN menambah kolom ke tabel yang sudah ada tanpa menghapus datanya."
+      "pelajaran": "ALTER TABLE ... ADD COLUMN menambah kolom ke tabel yang sudah ada tanpa menghapus datanya.",
+      "contoh": {
+        "bagian": [
+          {
+            "kode": "ALTER TABLE arsip_kasus",
+            "arti": "Memilih tabel arsip_kasus yang sudah ada untuk diubah."
+          },
+          {
+            "kode": "ADD COLUMN prioritas INTEGER;",
+            "arti": "Menambah kolom prioritas berisi angka. Titik koma menutup perintah ini."
+          },
+          {
+            "kode": "SELECT id, judul, prioritas",
+            "arti": "Menampilkan kolom lama dan kolom baru."
+          },
+          {
+            "kode": "FROM arsip_kasus",
+            "arti": "Dua baris lama tetap ada, dan prioritasnya masih kosong (NULL)."
+          }
+        ],
+        "hasil": {
+          "columns": ["id", "judul", "prioritas"],
+          "rows": [
+            [1, "Pencurian di Gudang", null],
+            [2, "Jejak Perusahaan Cangkang", null]
+          ]
+        }
+      }
     },
     {
       "key": "n4",
@@ -52,7 +113,31 @@
       "topic": "FOREIGN KEY",
       "bukti": "Tabel barang bukti yang terhubung ke arsip",
       "cerita": "Setiap barang bukti harus jelas berasal dari kasus mana.",
-      "pelajaran": "FOREIGN KEY ... REFERENCES menghubungkan kolom ke tabel lain, sehingga barang bukti tidak bisa merujuk ke arsip yang tidak ada."
+      "pelajaran": "FOREIGN KEY ... REFERENCES menghubungkan kolom ke tabel lain, sehingga barang bukti tidak bisa merujuk ke arsip yang tidak ada.",
+      "contoh": {
+        "bagian": [
+          {
+            "kode": "CREATE TABLE catatan_saksi (",
+            "arti": "Membuat tabel baru bernama catatan_saksi."
+          },
+          {
+            "kode": "nomor INTEGER PRIMARY KEY,",
+            "arti": "Setiap catatan punya nomor unik."
+          },
+          {
+            "kode": "kasus INTEGER, isi TEXT, tanggal TEXT,",
+            "arti": "Kolom kasus menyimpan id kasus asal catatan, isi dan tanggal menyimpan teks catatannya."
+          },
+          {
+            "kode": "FOREIGN KEY (kasus)",
+            "arti": "Menandai kolom kasus sebagai kolom yang merujuk ke tabel lain."
+          },
+          {
+            "kode": "REFERENCES arsip_kasus(id))",
+            "arti": "Tabel tujuannya arsip_kasus kolom id, jadi kasus harus berisi id kasus yang benar-benar ada."
+          }
+        ]
+      }
     },
     {
       "key": "n6",
@@ -68,12 +153,7 @@
       "node": "n1",
       "type": "pilih",
       "prompt": "Perintah mana yang membuat tabel baru?",
-      "options": [
-        "MAKE TABLE",
-        "CREATE TABLE",
-        "INSERT TABLE",
-        "NEW TABLE"
-      ],
+      "options": ["MAKE TABLE", "CREATE TABLE", "INSERT TABLE", "NEW TABLE"],
       "answerIndex": 1,
       "hints": [
         "Perintahnya diawali kata untuk membuat.",
@@ -86,16 +166,8 @@
       "node": "n1",
       "type": "susun",
       "prompt": "Susun perintah yang membuat tabel petugas dengan kolom id dan nama.",
-      "pieces": [
-        "CREATE TABLE petugas",
-        "(id INTEGER,",
-        "nama TEXT)"
-      ],
-      "answer": [
-        "CREATE TABLE petugas",
-        "(id INTEGER,",
-        "nama TEXT)"
-      ],
+      "pieces": ["nama TEXT)", "(id INTEGER,", "CREATE TABLE petugas"],
+      "answer": ["CREATE TABLE petugas", "(id INTEGER,", "nama TEXT)"],
       "hints": [
         "Mulai dengan CREATE TABLE.",
         "Kolom ditulis dalam kurung.",
@@ -107,12 +179,8 @@
       "node": "n1",
       "type": "write",
       "prompt": "Buat tabel petugas dengan kolom id (INTEGER) dan nama (TEXT).",
-      "boleh": [
-        "CREATE"
-      ],
-      "wajib": [
-        "CREATE TABLE"
-      ],
+      "boleh": ["CREATE"],
+      "wajib": ["CREATE TABLE"],
       "aturanKolom": "tepat",
       "answer": "CREATE TABLE petugas (id INTEGER, nama TEXT)",
       "pemeriksa": "SELECT name, type FROM pragma_table_info('petugas')",
@@ -143,16 +211,24 @@
     },
     {
       "node": "n2",
+      "type": "lengkapi",
+      "prompt": "Lengkapi tabel kendaraan: id jadi pengenal unik, dan plat wajib diisi.",
+      "template": "CREATE TABLE kendaraan (id INTEGER ___, plat TEXT ___, warna TEXT)",
+      "bank": ["PRIMARY KEY", "NOT NULL", "UNIQUE", "DEFAULT 0", "REFERENCES"],
+      "answer": [0, 1],
+      "hints": [
+        "Celah pertama untuk pengenal unik tiap baris.",
+        "Celah kedua melarang kolom dibiarkan kosong.",
+        "id INTEGER PRIMARY KEY, plat TEXT NOT NULL."
+      ],
+      "explanation": "PRIMARY KEY menjaga id tidak kembar, dan NOT NULL menolak plat yang kosong."
+    },
+    {
+      "node": "n2",
       "type": "write",
       "prompt": "Buat tabel saksi_baru: id INTEGER sebagai PRIMARY KEY, nama TEXT yang wajib diisi (NOT NULL), dan telepon TEXT.",
-      "boleh": [
-        "CREATE"
-      ],
-      "wajib": [
-        "CREATE TABLE",
-        "PRIMARY KEY",
-        "NOT NULL"
-      ],
+      "boleh": ["CREATE"],
+      "wajib": ["CREATE TABLE", "PRIMARY KEY", "NOT NULL"],
       "aturanKolom": "tepat",
       "answer": "CREATE TABLE saksi_baru (id INTEGER PRIMARY KEY, nama TEXT NOT NULL, telepon TEXT)",
       "pemeriksa": "SELECT name, type, \"notnull\", pk FROM pragma_table_info('saksi_baru')",
@@ -165,18 +241,28 @@
     },
     {
       "node": "n3",
+      "type": "pilih",
+      "prompt": "Tabel sudah terisi data, lalu kamu butuh satu kolom baru. Perintah mana yang tepat?",
+      "options": [
+        "CREATE TABLE lagi dengan nama sama",
+        "ALTER TABLE ... ADD COLUMN",
+        "INSERT INTO ... COLUMN",
+        "UPDATE TABLE ... ADD"
+      ],
+      "answerIndex": 1,
+      "hints": [
+        "Tabelnya sudah ada, jadi bukan dibuat ulang.",
+        "Perintahnya mengubah bentuk tabel, bukan isinya.",
+        "ALTER TABLE nama ADD COLUMN kolom tipe."
+      ],
+      "explanation": "ALTER TABLE mengubah tabel yang sudah ada. ADD COLUMN menambah kolom tanpa menghapus data lama."
+    },
+    {
+      "node": "n3",
       "type": "susun",
       "prompt": "Susun perintah yang menambah kolom status ke tabel arsip_kasus.",
-      "pieces": [
-        "ALTER TABLE arsip_kasus",
-        "ADD COLUMN",
-        "status TEXT"
-      ],
-      "answer": [
-        "ALTER TABLE arsip_kasus",
-        "ADD COLUMN",
-        "status TEXT"
-      ],
+      "pieces": ["status TEXT", "ADD COLUMN", "ALTER TABLE arsip_kasus"],
+      "answer": ["ALTER TABLE arsip_kasus", "ADD COLUMN", "status TEXT"],
       "hints": [
         "Gunakan ALTER TABLE untuk mengubah tabel yang ada.",
         "Lalu ADD COLUMN.",
@@ -188,13 +274,8 @@
       "node": "n3",
       "type": "write",
       "prompt": "Tambahkan kolom status bertipe TEXT ke tabel arsip_kasus.",
-      "boleh": [
-        "ALTER"
-      ],
-      "wajib": [
-        "ALTER TABLE",
-        "ADD COLUMN"
-      ],
+      "boleh": ["ALTER"],
+      "wajib": ["ALTER TABLE", "ADD COLUMN"],
       "aturanKolom": "tepat",
       "answer": "ALTER TABLE arsip_kasus ADD COLUMN status TEXT",
       "pemeriksa": "SELECT name, type FROM pragma_table_info('arsip_kasus')",
@@ -209,12 +290,7 @@
       "node": "n5",
       "type": "pilih",
       "prompt": "Tabel barang_bukti punya kolom arsip_id yang harus menunjuk ke arsip_kasus(id). Constraint apa yang dipakai?",
-      "options": [
-        "UNIQUE",
-        "CHECK",
-        "DEFAULT",
-        "FOREIGN KEY ... REFERENCES"
-      ],
+      "options": ["UNIQUE", "CHECK", "DEFAULT", "FOREIGN KEY ... REFERENCES"],
       "answerIndex": 3,
       "hints": [
         "Kolom ini menghubungkan dua tabel.",
@@ -225,16 +301,24 @@
     },
     {
       "node": "n5",
+      "type": "lengkapi",
+      "prompt": "Lengkapi tabel laporan supaya arsip_id selalu merujuk ke arsip_kasus(id).",
+      "template": "CREATE TABLE laporan (id INTEGER PRIMARY KEY, arsip_id INTEGER, isi TEXT, ___ (arsip_id) ___ arsip_kasus(id))",
+      "bank": ["FOREIGN KEY", "REFERENCES", "PRIMARY KEY", "JOIN", "NOT NULL"],
+      "answer": [0, 1],
+      "hints": [
+        "Celah pertama menandai kolom yang merujuk tabel lain.",
+        "Celah kedua menyebut tabel tujuannya.",
+        "FOREIGN KEY (arsip_id) REFERENCES arsip_kasus(id)."
+      ],
+      "explanation": "FOREIGN KEY menandai kolomnya, REFERENCES menyebut tabel dan kolom tujuan."
+    },
+    {
+      "node": "n5",
       "type": "write",
       "prompt": "Buat tabel barang_bukti: id INTEGER PRIMARY KEY, arsip_id INTEGER yang merujuk arsip_kasus(id) lewat FOREIGN KEY, dan nama TEXT.",
-      "boleh": [
-        "CREATE"
-      ],
-      "wajib": [
-        "CREATE TABLE",
-        "FOREIGN KEY",
-        "REFERENCES"
-      ],
+      "boleh": ["CREATE"],
+      "wajib": ["CREATE TABLE", "FOREIGN KEY", "REFERENCES"],
       "aturanKolom": "tepat",
       "answer": "CREATE TABLE barang_bukti (id INTEGER PRIMARY KEY, arsip_id INTEGER, nama TEXT, FOREIGN KEY (arsip_id) REFERENCES arsip_kasus(id))",
       "pemeriksa": "SELECT \"table\", \"from\", \"to\" FROM pragma_foreign_key_list('barang_bukti')",
@@ -249,16 +333,8 @@
       "node": "n6",
       "type": "write",
       "prompt": "Buat tabel petugas_kasus: id INTEGER PRIMARY KEY, nama TEXT NOT NULL, arsip_id INTEGER yang merujuk arsip_kasus(id). Lalu isi satu baris: (1, 'Inspektur Ratna', 1).",
-      "boleh": [
-        "CREATE",
-        "INSERT"
-      ],
-      "wajib": [
-        "CREATE TABLE",
-        "INSERT",
-        "PRIMARY KEY",
-        "REFERENCES"
-      ],
+      "boleh": ["CREATE", "INSERT"],
+      "wajib": ["CREATE TABLE", "INSERT", "PRIMARY KEY", "REFERENCES"],
       "aturanKolom": "tepat",
       "answer": "CREATE TABLE petugas_kasus (id INTEGER PRIMARY KEY, nama TEXT NOT NULL, arsip_id INTEGER, FOREIGN KEY (arsip_id) REFERENCES arsip_kasus(id)); INSERT INTO petugas_kasus VALUES (1, 'Inspektur Ratna', 1)",
       "pemeriksa": "SELECT * FROM petugas_kasus",

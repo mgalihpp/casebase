@@ -23,10 +23,17 @@ import {
 import { keywordChips, parseTables } from "@/features/mission/keywords";
 import { xpFor } from "@/features/mission/rewards";
 import { useTRPC } from "@/trpc/client";
-import { PasangKunci, SalahToken, TebakRows } from "./interactive";
+import { EvidenceDrop } from "./evidence-drop";
+import {
+  ContohQuery,
+  LengkapiQuery,
+  PasangKunci,
+  SalahToken,
+  TebakRows,
+} from "./interactive";
 import { MissionBriefing } from "./mission-briefing";
 
-type Props = { courseId: string; nodeKey: string };
+type Props = { courseId: string; caseId: string; nodeKey: string };
 
 type Answer =
   | { type: "write"; query: string }
@@ -34,7 +41,8 @@ type Answer =
   | { type: "susun"; order: string[] }
   | { type: "tebak"; rows: number[] }
   | { type: "salah"; token: number; fix: number }
-  | { type: "pasang"; pairs: number[] };
+  | { type: "pasang"; pairs: number[] }
+  | { type: "lengkapi"; fill: number[] };
 
 type Reward = { xp: number; score: number; lantern: number };
 
@@ -47,7 +55,7 @@ type Check = {
   reward: Reward | null;
 };
 
-type Sheet = "petunjuk" | "skema" | "keluar" | null;
+type Sheet = "petunjuk" | "skema" | "contoh" | "keluar" | null;
 
 const HEARTS = 5;
 const HINT_MAX = 3;
@@ -71,6 +79,22 @@ const CONFETTI = Array.from({ length: 26 }, (_, i) => ({
   rotate: (i * 47) % 360,
 }));
 
+// Di layar sempit, teks tombol alat disembunyikan bertahap supaya tetap satu baris.
+const toolButton =
+  "flex min-h-11 min-w-11 items-center justify-center gap-1 px-1.5 font-display text-[14px] font-black text-ind";
+const toolText = "max-[359px]:hidden";
+const hintText = "max-[419px]:hidden";
+const TOOL_ICON = {
+  viewBox: "0 0 24 24",
+  width: 18,
+  height: 18,
+  fill: "none",
+  stroke: "currentColor",
+  strokeWidth: 2.2,
+  strokeLinecap: "round",
+  strokeLinejoin: "round",
+} as const;
+
 // Pewarnaan sederhana untuk editor, meniru highlight di desain.
 function rupiah(value: unknown) {
   return `Rp${Number(value).toLocaleString("id-ID")}`;
@@ -78,9 +102,9 @@ function rupiah(value: unknown) {
 
 type MissionData = NonNullable<ReturnType<typeof useMissionStart>["data"]>;
 
-export function MissionScreen({ courseId, nodeKey }: Props) {
+export function MissionScreen({ courseId, caseId, nodeKey }: Props) {
   const router = useRouter();
-  const { data, error, isPending } = useMissionStart(courseId, nodeKey);
+  const { data, error, isPending } = useMissionStart(courseId, caseId, nodeKey);
 
   if (error?.data?.code === "UNAUTHORIZED") {
     router.replace("/masuk");
@@ -109,12 +133,20 @@ export function MissionScreen({ courseId, nodeKey }: Props) {
     );
   }
 
-  return <MissionPlay courseId={courseId} nodeKey={nodeKey} data={data} />;
+  return (
+    <MissionPlay
+      courseId={courseId}
+      caseId={caseId}
+      nodeKey={nodeKey}
+      data={data}
+    />
+  );
 }
 
 // Dipisah dari MissionScreen agar posisi soal bisa diisi dari data server saat pertama dirender.
 function MissionPlay({
   courseId,
+  caseId,
   nodeKey,
   data,
 }: Props & { data: MissionData }) {
@@ -142,6 +174,7 @@ function MissionPlay({
   const [startedAt, setStartedAt] = useState(() => Date.now());
   const [elapsed, setElapsed] = useState(0);
   const [finished, setFinished] = useState(false);
+  const [showEvidence, setShowEvidence] = useState(false);
   const [sheet, setSheet] = useState<Sheet>(null);
   const [briefing, setBriefing] = useState(() =>
     shouldShowBriefing(data.questionIndex),
@@ -155,7 +188,13 @@ function MissionPlay({
     const openedCount = data.hintsOpened[index]?.length ?? 0;
     if (hintTexts.length >= openedCount) return;
     hint.mutate(
-      { courseId, nodeKey, questionIndex: index, hintIndex: hintTexts.length },
+      {
+        courseId,
+        caseId,
+        nodeKey,
+        questionIndex: index,
+        hintIndex: hintTexts.length,
+      },
       {
         onSuccess: (opened) => setHintTexts((texts) => [...texts, opened.text]),
       },
@@ -167,6 +206,7 @@ function MissionPlay({
     hint.isPending,
     hint.mutate,
     courseId,
+    caseId,
     nodeKey,
   ]);
 
@@ -187,7 +227,6 @@ function MissionPlay({
   const openedHere = data.hintsOpened[index]?.length ?? 0;
   const hearts = heartsLeft ?? data.hearts ?? HEARTS;
   const xp = Math.max(0, total * XP_PER_SOAL - hintsUsed * BIAYA_PETUNJUK);
-  const score = Math.max(0, 100 - hintsUsed * 10 - mistakes * 5);
   const accuracy = Math.round((total / Math.max(attempts, total)) * 100);
   const mood: MascotMood = result
     ? result.correct
@@ -213,7 +252,7 @@ function MissionPlay({
 
   function submit(answer: Answer) {
     check.mutate(
-      { courseId, nodeKey, questionIndex: index, answer },
+      { courseId, caseId, nodeKey, questionIndex: index, answer },
       {
         onSuccess: (outcome) => {
           setResult(outcome);
@@ -248,10 +287,11 @@ function MissionPlay({
     } else if (
       question.type === "tebak" ||
       question.type === "salah" ||
-      question.type === "pasang"
+      question.type === "pasang" ||
+      question.type === "lengkapi"
     ) {
       if (draft) submit(draft);
-    } else {
+    } else if (question.type === "susun") {
       submit({
         type: "susun",
         order: placed.map((position) => question.pieces[position] ?? ""),
@@ -281,7 +321,13 @@ function MissionPlay({
 
   function openNextHint() {
     hint.mutate(
-      { courseId, nodeKey, questionIndex: index, hintIndex: openedHere },
+      {
+        courseId,
+        caseId,
+        nodeKey,
+        questionIndex: index,
+        hintIndex: openedHere,
+      },
       {
         onSuccess: (opened) => {
           setHintTexts((texts) => [...texts, opened.text]);
@@ -345,10 +391,34 @@ function MissionPlay({
     );
   }
 
+  if (finished && showEvidence && data.node.bukti) {
+    return (
+      <main
+        className={`${pageClass} items-center pt-8 pb-[calc(2rem+env(safe-area-inset-bottom))] text-center`}
+      >
+        <div className="flex w-full flex-1 flex-col items-center justify-center">
+          <h1 className="font-display text-[30px] font-black anim-row-in">
+            {data.node.type === "boss" ? "Temuan penentu!" : "Temuan baru!"}
+          </h1>
+          <EvidenceDrop
+            bukti={data.node.bukti}
+            boss={data.node.type === "boss"}
+            href={`/berkas/${caseId}`}
+          />
+        </div>
+        <div className="w-full pt-8">
+          <Link href={`/belajar/${courseId}`} className={buttonPrimary}>
+            Lanjut ke misi
+          </Link>
+        </div>
+      </main>
+    );
+  }
+
   if (finished) {
     return (
       <main
-        className={`${pageClass} items-center pt-16 text-center relative isolate overflow-hidden`}
+        className={`${pageClass} items-center pt-16 pb-[calc(2rem+env(safe-area-inset-bottom))] text-center relative isolate overflow-hidden`}
       >
         <div
           aria-hidden="true"
@@ -375,20 +445,26 @@ function MissionPlay({
         >
           Misi tuntas!
         </h1>
-        <p className="mt-2 text-base text-ink-soft">
-          Ada bukti baru di berkas.
-        </p>
         <dl className="mt-6 grid w-full grid-cols-3 gap-2 rounded-2xl border-[1.5px] border-line bg-white py-3">
           <Stat label="XP" value={`+${reward?.xp ?? xp}`} delay={0.35} />
           <Stat label="Akurasi" value={`${accuracy}%`} delay={0.5} tone />
           <Stat label="Waktu" value={formatTime(elapsed)} delay={0.65} />
         </dl>
-        <p className="mt-3.5 text-sm text-ink-soft">
-          Skor {reward?.score ?? score}. Petunjuk dipakai: {hintsUsed}.
-        </p>
-        <Link href={`/belajar/${courseId}`} className={`${buttonPrimary} mt-8`}>
-          Lanjut
-        </Link>
+        <div className="mt-auto w-full pt-8">
+          {data.node.bukti ? (
+            <button
+              type="button"
+              onClick={() => setShowEvidence(true)}
+              className={buttonPrimary}
+            >
+              Lanjut
+            </button>
+          ) : (
+            <Link href={`/belajar/${courseId}`} className={buttonPrimary}>
+              Lanjut ke misi
+            </Link>
+          )}
+        </div>
       </main>
     );
   }
@@ -466,55 +542,58 @@ function MissionPlay({
         </header>
 
         <div className="flex items-center justify-between gap-2">
-          <span className="font-display text-[15px] font-black text-ind">
+          <span className="whitespace-nowrap font-display text-[15px] font-black text-ind">
             {LABEL_SOAL[question.type]}
           </span>
-          {question.type === "write" ? (
-            <div className="flex">
+          <div className="flex whitespace-nowrap">
+            {data.node.contoh ? (
+              <button
+                type="button"
+                onClick={() => setSheet("contoh")}
+                aria-haspopup="dialog"
+                aria-label="Contoh"
+                className={toolButton}
+              >
+                <svg {...TOOL_ICON} aria-hidden="true">
+                  <path d="M4 5a2 2 0 0 1 2-2h12v16H6a2 2 0 0 0-2 2z" />
+                  <path d="M4 21V5M9 8h5" />
+                </svg>
+                <span className={toolText}>Contoh</span>
+              </button>
+            ) : null}
+            {question.type === "write" ? (
               <button
                 type="button"
                 onClick={() => setSheet("skema")}
                 aria-haspopup="dialog"
-                className="min-h-11 px-2 font-display text-[15px] font-black text-ind"
+                aria-label="Skema"
+                className={toolButton}
               >
-                <svg
-                  viewBox="0 0 24 24"
-                  width="18"
-                  height="18"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2.2"
-                  aria-hidden="true"
-                  className="mr-1 inline"
-                >
+                <svg {...TOOL_ICON} aria-hidden="true">
                   <rect x="3" y="4" width="18" height="16" rx="2" />
                   <path d="M3 10h18M9 10v10" />
                 </svg>
-                Skema
+                <span className={toolText}>Skema</span>
               </button>
+            ) : null}
+            {question.type === "write" ? (
               <button
                 type="button"
                 onClick={() => setSheet("petunjuk")}
                 aria-haspopup="dialog"
-                className="min-h-11 px-2 font-display text-[15px] font-black text-ind"
+                aria-label={`Petunjuk ${openedHere} dari ${HINT_MAX}`}
+                className={toolButton}
               >
-                <svg
-                  viewBox="0 0 24 24"
-                  width="18"
-                  height="18"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2.2"
-                  strokeLinecap="round"
-                  aria-hidden="true"
-                  className="mr-1 inline"
-                >
+                <svg {...TOOL_ICON} aria-hidden="true">
                   <path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9V16h7v-2.1A6 6 0 0 0 12 3z" />
                 </svg>
-                Petunjuk {openedHere}/{HINT_MAX}
+                <span className={hintText}>Petunjuk</span>
+                <span aria-hidden="true">
+                  {openedHere}/{HINT_MAX}
+                </span>
               </button>
-            </div>
-          ) : null}
+            ) : null}
+          </div>
         </div>
 
         <h2
@@ -718,6 +797,16 @@ function MissionPlay({
                 setDraft(pairs ? { type: "pasang", pairs } : null)
               }
             />
+          ) : question.type === "lengkapi" ? (
+            <LengkapiQuery
+              key={`lengkapi-${index}`}
+              template={question.template}
+              bank={question.bank}
+              disabled={check.isPending || result !== null}
+              onChange={(fill) =>
+                setDraft(fill ? { type: "lengkapi", fill } : null)
+              }
+            />
           ) : (
             <SusunPieces
               pieces={question.pieces}
@@ -852,6 +941,25 @@ function MissionPlay({
           ) : null}
         </div>
       </BottomSheet>
+
+      {data.node.contoh ? (
+        <BottomSheet
+          open={sheet === "contoh"}
+          onClose={closeSheet}
+          title="Contoh query"
+        >
+          <div className="flex flex-col gap-4">
+            <ContohQuery contoh={data.node.contoh} />
+            <button
+              type="button"
+              onClick={closeSheet}
+              className={buttonSecondary}
+            >
+              Kembali ke soal
+            </button>
+          </div>
+        </BottomSheet>
+      ) : null}
 
       <BottomSheet open={sheet === "skema"} onClose={closeSheet} title="Skema">
         <div className="flex flex-col gap-4">
