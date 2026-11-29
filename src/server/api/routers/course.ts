@@ -1,11 +1,30 @@
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
+import type { NodeStatus } from "@/features/course/path";
 import {
   listCourses,
   loadCaseBundle,
   statusOf,
 } from "@/features/course/queries";
+import type { CaseNode } from "@/features/course/schemas";
 import { authedProcedure, createTRPCRouter } from "../trpc";
+
+// claimed hanya bermakna untuk kotak bukti: hadiahnya sudah diambil atau belum.
+function toPathNodes(
+  nodes: CaseNode[],
+  statuses: Map<string, NodeStatus>,
+  completed: Set<string>,
+) {
+  return nodes.map((node) => ({
+    key: node.key,
+    type: node.type,
+    title: node.title ?? null,
+    topic: node.topic ?? null,
+    coins: node.coins ?? null,
+    status: statusOf(statuses, node.key),
+    claimed: node.type === "chest" && completed.has(node.key),
+  }));
+}
 
 export const courseRouter = createTRPCRouter({
   list: authedProcedure.query(() => listCourses()),
@@ -20,26 +39,28 @@ export const courseRouter = createTRPCRouter({
           message: "Kursus tidak ditemukan.",
         });
       }
-      if (!bundle.body || !bundle.caseRow || !bundle.statuses) {
+      if (
+        !bundle.body ||
+        !bundle.caseRow ||
+        !bundle.statuses ||
+        !bundle.completed
+      ) {
         return {
           course: bundle.course,
           case: null,
           cases: [],
+          previous: [],
           nodes: [],
           done: 0,
           total: 0,
         };
       }
 
-      const { statuses } = bundle;
-      const nodes = bundle.body.nodes.map((node) => ({
-        key: node.key,
-        type: node.type,
-        title: node.title ?? null,
-        topic: node.topic ?? null,
-        coins: node.coins ?? null,
-        status: statusOf(statuses, node.key),
-      }));
+      const nodes = toPathNodes(
+        bundle.body.nodes,
+        bundle.statuses,
+        bundle.completed,
+      );
 
       return {
         course: bundle.course,
@@ -50,6 +71,12 @@ export const courseRouter = createTRPCRouter({
           story: bundle.body.story,
         },
         cases: bundle.cases,
+        previous: bundle.previous.map((item) => ({
+          id: item.id,
+          number: item.number,
+          title: item.title,
+          nodes: toPathNodes(item.nodes, item.statuses, item.completed),
+        })),
         nodes,
         done: nodes.filter((node) => node.status === "done").length,
         total: nodes.length,

@@ -3,10 +3,17 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTRPC } from "@/trpc/client";
 
-export function useMissionStart(courseId: string, nodeKey: string) {
+export function useMissionStart(
+  courseId: string,
+  caseId: string,
+  nodeKey: string,
+) {
   const trpc = useTRPC();
   return useQuery(
-    trpc.mission.start.queryOptions({ courseId, nodeKey }, { retry: false }),
+    trpc.mission.start.queryOptions(
+      { courseId, caseId, nodeKey },
+      { retry: false },
+    ),
   );
 }
 

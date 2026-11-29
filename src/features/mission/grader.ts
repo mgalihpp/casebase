@@ -66,5 +66,13 @@ export async function gradeAnswer(
       ? { correct: true, message: "Benar. Buktinya cocok." }
       : { correct: false, message: "Ada pasangan yang belum cocok." };
   }
+  if (question.type === "lengkapi" && answer.type === "lengkapi") {
+    const same =
+      answer.fill.length === question.answer.length &&
+      answer.fill.every((word, blank) => word === question.answer[blank]);
+    return same
+      ? { correct: true, message: "Benar. Buktinya cocok." }
+      : { correct: false, message: "Masih ada bagian yang belum tepat." };
+  }
   return { correct: false, message: "Jenis jawaban tidak sesuai soal." };
 }

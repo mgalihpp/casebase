@@ -1,12 +1,20 @@
 import "server-only";
 
 import { TRPCError } from "@trpc/server";
-import { and, asc, count, eq } from "drizzle-orm";
+import { and, asc, eq, max } from "drizzle-orm";
+import { completedKeysByCase } from "@/features/course/completion";
+import {
+  countDoneNodes,
+  isCaseComplete,
+  pickCaseIndex,
+  unlockedClues,
+} from "@/features/course/path";
 import { caseContent, course } from "@/features/course/schema";
+import type { CaseBody } from "@/features/course/schemas";
 import { db } from "@/server/db";
-import { caseFile, nodeProgress } from "./schema";
+import { caseFile, missionAttempt } from "./schema";
 
-export type FileStatus = "aktif" | "arsip" | "selesai";
+export type FileStatus = "aktif" | "arsip" | "selesai" | "terkunci";
 
 type Patch = { pinned?: boolean; archived?: boolean; deleted?: boolean };
 
@@ -18,13 +26,24 @@ async function stateMap(userId: string) {
   return new Map(rows.map((row) => [row.caseId, row]));
 }
 
-async function progressMap(userId: string) {
+// Waktu terbaru antara perubahan berkas dan aktivitas misi, supaya berkas yang
+// baru dikerjakan tidak tampil "belum pernah diperbarui".
+async function lastActivity(userId: string) {
   const rows = await db
-    .select({ caseId: nodeProgress.caseId, done: count(nodeProgress.nodeKey) })
-    .from(nodeProgress)
-    .where(eq(nodeProgress.userId, userId))
-    .groupBy(nodeProgress.caseId);
-  return new Map(rows.map((row) => [row.caseId, row.done]));
+    .select({
+      caseId: missionAttempt.caseId,
+      at: max(missionAttempt.lastEventAt),
+    })
+    .from(missionAttempt)
+    .where(eq(missionAttempt.userId, userId))
+    .groupBy(missionAttempt.caseId);
+  return new Map(rows.map((row) => [row.caseId, row.at]));
+}
+
+function latest(a: Date | null | undefined, b: Date | null | undefined) {
+  if (!a) return b ?? null;
+  if (!b) return a;
+  return a > b ? a : b;
 }
 
 async function allCases() {
@@ -42,16 +61,46 @@ async function allCases() {
     .orderBy(asc(caseContent.number));
 }
 
+// Kasus yang urutannya melewati kasus yang sedang dikerjakan di kursusnya masih terkunci.
+function lockedCaseIds(
+  cases: { id: string; courseId: string; body: CaseBody }[],
+  progress: Map<string, Set<string>>,
+) {
+  const byCourse = new Map<string, typeof cases>();
+  for (const content of cases) {
+    byCourse.set(content.courseId, [
+      ...(byCourse.get(content.courseId) ?? []),
+      content,
+    ]);
+  }
+  const locked = new Set<string>();
+  for (const list of byCourse.values()) {
+    const picked = pickCaseIndex(
+      list.map((item) => item.id),
+      list.map((item) =>
+        isCaseComplete(item.body.nodes, progress.get(item.id) ?? new Set()),
+      ),
+    );
+    if ("index" in picked) {
+      for (const item of list.slice(picked.index + 1)) locked.add(item.id);
+    }
+  }
+  return locked;
+}
+
 export async function listFiles(
   userId: string,
   filter: { status: "semua" | FileStatus; course: string | null; q: string },
 ) {
-  const [states, progress, cases] = await Promise.all([
+  const [states, progress, cases, activity] = await Promise.all([
     stateMap(userId),
-    progressMap(userId),
+    completedKeysByCase(db, userId),
     allCases(),
+    lastActivity(userId),
   ]);
   const query = filter.q.trim().toLowerCase();
+
+  const lockedIds = lockedCaseIds(cases, progress);
 
   const items = [];
   for (const content of cases) {
@@ -59,13 +108,16 @@ export async function listFiles(
     if (state?.deleted) continue;
 
     const totalNodes = content.body.nodes.length;
-    const doneCount = progress.get(content.id) ?? 0;
-    const finished = totalNodes > 0 && doneCount >= totalNodes;
+    const completed = progress.get(content.id) ?? new Set<string>();
+    const doneCount = countDoneNodes(content.body.nodes, completed);
+    const finished = isCaseComplete(content.body.nodes, completed);
     const status: FileStatus = state?.archived
       ? "arsip"
       : finished
         ? "selesai"
-        : "aktif";
+        : lockedIds.has(content.id)
+          ? "terkunci"
+          : "aktif";
 
     if (filter.status !== "semua" && filter.status !== status) continue;
     if (filter.course && filter.course !== content.courseId) continue;
@@ -83,17 +135,19 @@ export async function listFiles(
       title: content.title,
       pinned: state?.pinned ?? false,
       status,
-      doneCount: Math.min(doneCount, totalNodes),
+      doneCount,
       totalNodes,
       lastQuery: state?.lastQuery ?? null,
-      updatedAt: state?.updatedAt ?? null,
+      updatedAt: latest(state?.updatedAt, activity.get(content.id)),
     });
   }
 
-  // Berkas yang disematkan selalu di atas, lalu urut judul.
+  // Berkas yang disematkan selalu di atas, lalu urut kursus dan nomor kasus.
   return items.sort(
     (a, b) =>
-      Number(b.pinned) - Number(a.pinned) || a.title.localeCompare(b.title),
+      Number(b.pinned) - Number(a.pinned) ||
+      a.course.localeCompare(b.course) ||
+      a.number.localeCompare(b.number),
   );
 }
 
@@ -121,12 +175,17 @@ export async function getFile(userId: string, caseId: string) {
     .from(caseFile)
     .where(and(eq(caseFile.userId, userId), eq(caseFile.caseId, caseId)))
     .limit(1);
-  const [done] = await db
-    .select({ total: count(nodeProgress.nodeKey) })
-    .from(nodeProgress)
-    .where(
-      and(eq(nodeProgress.userId, userId), eq(nodeProgress.caseId, caseId)),
-    );
+  const progress = await completedKeysByCase(db, userId);
+  const completed = progress.get(caseId);
+  const locked = lockedCaseIds(await allCases(), progress).has(caseId);
+
+  // Petunjuk dibuka seiring misi selesai, supaya berkas tidak membocorkan jalan cerita.
+  const clues = unlockedClues(
+    content.body.nodes,
+    completed ?? new Set(),
+    content.body.bukti ?? [],
+    content.body.tersangka ?? [],
+  );
 
   return {
     caseId,
@@ -134,14 +193,21 @@ export async function getFile(userId: string, caseId: string) {
     courseLabel: content.courseName,
     title: content.title,
     story: content.body.story,
-    bukti: content.body.bukti ?? [],
-    tersangka: content.body.tersangka ?? [],
+    ...clues,
+    // Kesimpulan membuka siapa pelakunya, jadi baru dikirim setelah kasus tuntas.
+    kesimpulan: isCaseComplete(content.body.nodes, completed ?? new Set())
+      ? (content.body.kesimpulan ?? null)
+      : null,
     pinned: state?.pinned ?? false,
     archived: state?.archived ?? false,
+    locked,
     lastQuery: state?.lastQuery ?? null,
-    doneCount: Math.min(done?.total ?? 0, content.body.nodes.length),
+    doneCount: countDoneNodes(content.body.nodes, completed ?? new Set()),
     totalNodes: content.body.nodes.length,
-    updatedAt: state?.updatedAt ?? null,
+    updatedAt: latest(
+      state?.updatedAt,
+      (await lastActivity(userId)).get(caseId),
+    ),
   };
 }
 

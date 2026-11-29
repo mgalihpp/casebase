@@ -1,9 +1,11 @@
-import { and, count, eq, gte } from "drizzle-orm";
+import { and, eq, gte } from "drizzle-orm";
 import { classMember, classroom } from "@/features/class/schema";
+import { completedKeysByCase } from "@/features/course/completion";
+import { isCaseComplete } from "@/features/course/path";
 import { caseContent } from "@/features/course/schema";
 import { listBadges } from "@/features/mission/badges";
 import { calendarDate, heartsNow, TIME_ZONE } from "@/features/mission/rewards";
-import { missionAttempt, nodeProgress } from "@/features/mission/schema";
+import { missionAttempt } from "@/features/mission/schema";
 import { db } from "@/server/db";
 import { user } from "@/server/db/auth-schema";
 import { profile } from "./schema";
@@ -42,16 +44,9 @@ async function casesDone(userId: string) {
   const cases = await db
     .select({ id: caseContent.id, body: caseContent.body })
     .from(caseContent);
-  const done = await db
-    .select({ caseId: nodeProgress.caseId, total: count() })
-    .from(nodeProgress)
-    .where(eq(nodeProgress.userId, userId))
-    .groupBy(nodeProgress.caseId);
-  const doneByCase = new Map(done.map((row) => [row.caseId, row.total]));
-  return cases.filter(
-    (item) =>
-      item.body.nodes.length > 0 &&
-      (doneByCase.get(item.id) ?? 0) >= item.body.nodes.length,
+  const done = await completedKeysByCase(db, userId);
+  return cases.filter((item) =>
+    isCaseComplete(item.body.nodes, done.get(item.id) ?? new Set()),
   ).length;
 }
 

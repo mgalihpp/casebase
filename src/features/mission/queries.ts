@@ -54,14 +54,21 @@ function toPublicQuestion(question: CaseQuestion) {
         kiri: question.kiri,
         kanan: question.kanan,
       };
+    case "lengkapi":
+      return {
+        type: question.type,
+        prompt: question.prompt,
+        template: question.template,
+        bank: question.bank,
+      };
   }
 }
 
 export async function startMission(
   userId: string,
-  { courseId, nodeKey }: z.infer<typeof startInput>,
+  { courseId, caseId: requestedCaseId, nodeKey }: z.infer<typeof startInput>,
 ) {
-  const bundle = await loadCaseBundle(userId, courseId);
+  const bundle = await loadCaseBundle(userId, courseId, requestedCaseId);
   if (!bundle?.body || !bundle.statuses) {
     throw new TRPCError({
       code: "NOT_FOUND",
@@ -149,6 +156,7 @@ export async function startMission(
       bukti: node.bukti ?? null,
       cerita: node.cerita ?? null,
       pelajaran: node.pelajaran ?? null,
+      contoh: node.contoh ?? null,
     },
     status,
     questions,

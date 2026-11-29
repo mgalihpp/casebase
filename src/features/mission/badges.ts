@@ -1,12 +1,14 @@
 import "server-only";
 
-import { and, count, countDistinct, eq, inArray, sql, sum } from "drizzle-orm";
+import { and, count, countDistinct, eq, inArray, sum } from "drizzle-orm";
+import { completedKeysByCase } from "@/features/course/completion";
+import { isCaseComplete } from "@/features/course/path";
 import { caseContent } from "@/features/course/schema";
 import { profile } from "@/features/profile/schema";
 import { db } from "@/server/db";
 import type { Executor } from "./league";
 import { QUERY_KILAT_TARGET } from "./rewards";
-import { missionAttempt, missionHint, nodeProgress, userBadge } from "./schema";
+import { missionAttempt, missionHint, userBadge } from "./schema";
 
 export const BADGES = [
   {
@@ -84,23 +86,15 @@ async function metrics(tx: Executor, userId: string) {
     .where(eq(profile.userId, userId))
     .limit(1);
 
-  const cases = await tx
+  const caseRows = await tx
     .select({
       id: caseContent.id,
       number: caseContent.number,
-      nodes:
-        sql<number>`jsonb_array_length(${caseContent.body} -> 'nodes')`.mapWith(
-          Number,
-        ),
+      body: caseContent.body,
     })
     .from(caseContent);
-
-  const done = await tx
-    .select({ caseId: nodeProgress.caseId, total: count() })
-    .from(nodeProgress)
-    .where(eq(nodeProgress.userId, userId))
-    .groupBy(nodeProgress.caseId);
-  const doneByCase = new Map(done.map((row) => [row.caseId, row.total]));
+  const cases = caseRows.map(({ id, number }) => ({ id, number }));
+  const done = await completedKeysByCase(tx, userId);
 
   const hints = await tx
     .select({ caseId: missionAttempt.caseId, total: count() })
@@ -110,9 +104,11 @@ async function metrics(tx: Executor, userId: string) {
     .groupBy(missionAttempt.caseId);
   const hintsByCase = new Map(hints.map((row) => [row.caseId, row.total]));
 
-  const completedCases = cases.filter(
-    (item) => item.nodes > 0 && (doneByCase.get(item.id) ?? 0) >= item.nodes,
-  );
+  const completedCases = caseRows
+    .filter((item) =>
+      isCaseComplete(item.body.nodes, done.get(item.id) ?? new Set()),
+    )
+    .map(({ id, number }) => ({ id, number }));
 
   return {
     finished,

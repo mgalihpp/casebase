@@ -31,6 +31,7 @@ export function BerkasDetailView({ caseId }: { caseId: string }) {
     evidence: false,
     query: false,
     suspects: false,
+    conclusion: true,
   });
   const toggle = (key: keyof typeof open) =>
     setOpen((state) => ({ ...state, [key]: !state[key] }));
@@ -42,7 +43,13 @@ export function BerkasDetailView({ caseId }: { caseId: string }) {
       : 0;
   const complete =
     !!data && data.totalNodes > 0 && data.doneCount >= data.totalNodes;
-  const status = data?.archived ? "diarsipkan" : complete ? "selesai" : "aktif";
+  const status = data?.archived
+    ? "diarsipkan"
+    : complete
+      ? "selesai"
+      : data?.locked
+        ? "terkunci"
+        : "aktif";
 
   const nav = (
     <Link
@@ -226,7 +233,7 @@ export function BerkasDetailView({ caseId }: { caseId: string }) {
               onToggle={() => toggle("suspects")}
               empty={
                 (data.tersangka ?? []).length === 0
-                  ? "Belum ada tersangka."
+                  ? "Tersangka muncul setelah semua bukti terkumpul."
                   : undefined
               }
             >
@@ -255,6 +262,21 @@ export function BerkasDetailView({ caseId }: { caseId: string }) {
                 ))}
               </ul>
             </AccordionRow>
+            {data.kesimpulan ? (
+              <>
+                <Separator />
+                <AccordionRow
+                  label="Kesimpulan kasus"
+                  count=""
+                  open={open.conclusion}
+                  onToggle={() => toggle("conclusion")}
+                >
+                  <p className="text-[15px] leading-[1.55] text-[#3F3B5C]">
+                    {data.kesimpulan}
+                  </p>
+                </AccordionRow>
+              </>
+            ) : null}
           </div>
           <div className="h-28" aria-hidden="true" />
 

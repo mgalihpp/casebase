@@ -5,6 +5,7 @@ export const LABEL_SOAL = {
   tebak: "Tebak hasil",
   salah: "Cari kesalahan",
   pasang: "Pasangkan kunci",
+  lengkapi: "Lengkapi query",
 } as const;
 
 type BriefingQuestion = { type: keyof typeof LABEL_SOAL; prompt: string };

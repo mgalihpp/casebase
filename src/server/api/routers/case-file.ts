@@ -11,7 +11,9 @@ export const caseFileRouter = createTRPCRouter({
   list: authedProcedure
     .input(
       z.object({
-        status: z.enum(["semua", "aktif", "arsip", "selesai"]).default("semua"),
+        status: z
+          .enum(["semua", "aktif", "arsip", "selesai", "terkunci"])
+          .default("semua"),
         course: z.string().nullable().default(null),
         q: z.string().max(100).default(""),
       }),

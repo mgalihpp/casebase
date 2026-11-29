@@ -1,4 +1,17 @@
 import { z } from "zod";
+import { splitTemplate } from "@/features/mission/fill";
+
+const exampleSchema = z.object({
+  bagian: z
+    .array(z.object({ kode: z.string().min(1), arti: z.string().min(1) }))
+    .min(2),
+  hasil: z
+    .object({
+      columns: z.array(z.string().min(1)).min(1),
+      rows: z.array(z.array(z.union([z.string(), z.number(), z.null()]))),
+    })
+    .optional(),
+});
 
 // Bentuk dokumen kasus di case_content.body (lihat ARCHITECTURE.md dan SDD 3.6).
 export const caseNodeSchema = z.object({
@@ -9,6 +22,7 @@ export const caseNodeSchema = z.object({
   bukti: z.string().optional(),
   cerita: z.string().optional(),
   pelajaran: z.string().optional(),
+  contoh: exampleSchema.optional(),
   coins: z.number().int().optional(),
 });
 
@@ -147,6 +161,37 @@ const pairQuestionSchema = z
     }
   });
 
+const fillQuestionSchema = z
+  .object({
+    node: z.string().min(1),
+    type: z.literal("lengkapi"),
+    prompt: z.string().min(1),
+    template: z.string().min(1),
+    bank: z.array(z.string().min(1)).min(2),
+    answer: z.array(z.number().int().min(0)).min(1).max(4),
+    hints: z.array(z.string()),
+    explanation: z.string(),
+  })
+  .superRefine((question, ctx) => {
+    if (
+      splitTemplate(question.template).length - 1 !==
+      question.answer.length
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["answer"],
+        message: "Jumlah answer harus sama dengan jumlah ___ di template.",
+      });
+    }
+    if (question.answer.some((index) => index >= question.bank.length)) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["answer"],
+        message: "answer menunjuk kata yang tidak ada di bank.",
+      });
+    }
+  });
+
 export const caseQuestionSchema = z.discriminatedUnion("type", [
   writeQuestionSchema,
   choiceQuestionSchema,
@@ -154,6 +199,7 @@ export const caseQuestionSchema = z.discriminatedUnion("type", [
   guessQuestionSchema,
   mistakeQuestionSchema,
   pairQuestionSchema,
+  fillQuestionSchema,
 ]);
 
 export const caseBodySchema = z.object({
@@ -163,12 +209,14 @@ export const caseBodySchema = z.object({
   story: z.string(),
   bukti: z.array(z.string()).default([]),
   tersangka: z.array(z.string()).default([]),
+  kesimpulan: z.string().optional(),
   seed: z.string().min(1),
   nodes: z.array(caseNodeSchema).min(1),
   questions: z.array(caseQuestionSchema),
 });
 
 export type CaseNode = z.infer<typeof caseNodeSchema>;
+export type CaseExample = z.infer<typeof exampleSchema>;
 export type CaseQuestion = z.infer<typeof caseQuestionSchema>;
 export type CaseWriteQuestion = z.infer<typeof writeQuestionSchema>;
 export type CaseBody = z.infer<typeof caseBodySchema>;

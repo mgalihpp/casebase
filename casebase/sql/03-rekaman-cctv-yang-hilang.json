@@ -12,6 +12,7 @@
     "Rudi Hartono, satpam malam, jaga di pos saat K2 mati",
     "Tono Wijaya, teknisi CCTV, terakhir memeriksa kamera"
   ],
+  "kesimpulan": "Kasus ini belum menunjuk pelaku. Arsip sudah dirapikan: log kamera yang rusak dibuang dan satu log K1 yang benar dicatat, sehingga penyelidikan bisa berlanjut. Kamera K2 mati dua kali ketika Rudi Hartono berjaga, dan Tono Wijaya terakhir memeriksa kamera itu, jadi keduanya tetap perlu dimintai keterangan.",
   "seed": "CREATE TABLE log_cctv (id INTEGER, kamera TEXT, jam TEXT, status TEXT); INSERT INTO log_cctv VALUES (1,'K1','20:00','aktif'), (2,'K2','21:30','aktif'), (3,'K2','22:15','mati'), (4,'K3','22:40','aktif'), (5,'K2','23:05','mati'), (6,'K1','23:30','aktif'), (7,'K3','21:00','aktif'); CREATE TABLE barang_bukti (id INTEGER, nama TEXT, lokasi TEXT, kondisi TEXT); INSERT INTO barang_bukti VALUES (1,'Linggis','Gudang B','baik'), (2,'Sarung tangan','Gudang B','baik'), (3,'Pecahan kaca','Pintu belakang','baik'), (4,'Kartu akses','Pos satpam','baik'), (5,'Jaket hitam','Parkiran','baik');",
   "nodes": [
     {
@@ -21,7 +22,23 @@
       "topic": "INSERT",
       "bukti": "Catatan kunci cadangan di pos satpam",
       "cerita": "Petugas menemukan kunci cadangan di pos satpam, tapi belum tercatat di arsip. Kita tambahkan sekarang.",
-      "pelajaran": "INSERT INTO menambah baris baru. Isi VALUES harus urut sesuai kolom tabel."
+      "pelajaran": "INSERT INTO menambah baris baru. Isi VALUES harus urut sesuai kolom tabel.",
+      "contoh": {
+        "bagian": [
+          {
+            "kode": "INSERT INTO log_cctv",
+            "arti": "Memilih tabel log_cctv sebagai tempat baris baru."
+          },
+          {
+            "kode": "(id, kamera, jam, status)",
+            "arti": "Menyebut urutan kolom yang akan diisi."
+          },
+          {
+            "kode": "VALUES (8, 'K3', '23:50', 'aktif')",
+            "arti": "Nilai baris baru, urut sesuai kolom di atas."
+          }
+        ]
+      }
     },
     {
       "key": "n2",
@@ -30,7 +47,23 @@
       "topic": "UPDATE",
       "bukti": "Catatan kondisi pecahan kaca",
       "cerita": "Hasil pemeriksaan ulang menunjukkan pecahan kaca ternyata rusak. Catatannya perlu diperbarui.",
-      "pelajaran": "UPDATE mengubah data yang sudah ada. SET menentukan nilai barunya, dan WHERE memastikan hanya baris yang dimaksud yang berubah."
+      "pelajaran": "UPDATE mengubah data yang sudah ada. SET menentukan nilai barunya, dan WHERE memastikan hanya baris yang dimaksud yang berubah.",
+      "contoh": {
+        "bagian": [
+          {
+            "kode": "UPDATE log_cctv",
+            "arti": "Memilih tabel yang datanya akan diubah."
+          },
+          {
+            "kode": "SET jam = '22:45'",
+            "arti": "Mengganti isi kolom jam dengan nilai baru."
+          },
+          {
+            "kode": "WHERE id = 4",
+            "arti": "Hanya baris dengan id 4 yang berubah."
+          }
+        ]
+      }
     },
     {
       "key": "n3",
@@ -39,7 +72,23 @@
       "topic": "DELETE",
       "bukti": "Log CCTV yang masih bisa dipakai",
       "cerita": "Log kamera yang berstatus mati tidak berguna untuk penyelidikan. Kita bersihkan dari arsip.",
-      "pelajaran": "DELETE FROM menghapus baris. Selalu pakai WHERE, karena tanpa WHERE semua baris ikut terhapus."
+      "pelajaran": "DELETE FROM menghapus baris. Selalu pakai WHERE, karena tanpa WHERE semua baris ikut terhapus.",
+      "contoh": {
+        "bagian": [
+          {
+            "kode": "DELETE FROM log_cctv",
+            "arti": "Menghapus baris dari tabel log_cctv."
+          },
+          {
+            "kode": "WHERE kamera = 'K3'",
+            "arti": "Hanya log dari kamera K3 yang boleh dihapus."
+          },
+          {
+            "kode": "AND jam < '22:00'",
+            "arti": "Dari log K3 itu, hanya yang sebelum jam 22.00."
+          }
+        ]
+      }
     },
     {
       "key": "n4",
@@ -53,7 +102,23 @@
       "topic": "UPDATE dengan WHERE",
       "bukti": "Arsip log sebelum jam 22.00",
       "cerita": "Rekaman sebelum jam 22.00 terjadi jauh sebelum kejadian. Kita tandai sebagai arsip supaya tidak tercampur.",
-      "pelajaran": "UPDATE dengan WHERE bisa mengubah banyak baris sekaligus. Teks jam bisa dibandingkan dengan < karena formatnya seragam."
+      "pelajaran": "UPDATE dengan WHERE bisa mengubah banyak baris sekaligus. Teks jam bisa dibandingkan dengan < karena formatnya seragam.",
+      "contoh": {
+        "bagian": [
+          {
+            "kode": "UPDATE barang_bukti",
+            "arti": "Memilih tabel barang_bukti untuk diubah."
+          },
+          {
+            "kode": "SET lokasi = 'Ruang arsip'",
+            "arti": "Semua baris yang lolos dipindah ke Ruang arsip."
+          },
+          {
+            "kode": "WHERE id > 3",
+            "arti": "Syarat ini cocok untuk dua baris sekaligus, id 4 dan 5."
+          }
+        ]
+      }
     },
     {
       "key": "n6",
@@ -69,12 +134,7 @@
       "node": "n1",
       "type": "pilih",
       "prompt": "Perintah apa yang menambah baris baru ke sebuah tabel?",
-      "options": [
-        "SELECT",
-        "INSERT",
-        "UPDATE",
-        "DELETE"
-      ],
+      "options": ["SELECT", "INSERT", "UPDATE", "DELETE"],
       "answerIndex": 1,
       "hints": [
         "Perintah ini memasukkan data, bukan mengubah atau membacanya.",
@@ -110,12 +170,8 @@
       "node": "n1",
       "type": "write",
       "prompt": "Tambahkan barang bukti baru ke tabel barang_bukti: id 6, nama 'Kunci cadangan', lokasi 'Pos satpam', kondisi 'baik'.",
-      "boleh": [
-        "INSERT"
-      ],
-      "wajib": [
-        "INSERT"
-      ],
+      "boleh": ["INSERT"],
+      "wajib": ["INSERT"],
       "aturanKolom": "tepat",
       "answer": "INSERT INTO barang_bukti VALUES (6, 'Kunci cadangan', 'Pos satpam', 'baik')",
       "pemeriksa": "SELECT * FROM barang_bukti",
@@ -146,15 +202,24 @@
     },
     {
       "node": "n2",
+      "type": "lengkapi",
+      "prompt": "Lengkapi query untuk memindah barang bukti id 2 ke lokasi 'Gudang A'.",
+      "template": "UPDATE barang_bukti ___ lokasi = 'Gudang A' ___ id = 2",
+      "bank": ["SET", "WHERE", "VALUES", "INTO", "FROM"],
+      "answer": [0, 1],
+      "hints": [
+        "Setelah nama tabel, tentukan nilai barunya.",
+        "Nilai baru ditulis setelah SET.",
+        "Baris yang diubah dibatasi dengan WHERE."
+      ],
+      "explanation": "UPDATE tabel SET kolom = nilai WHERE syarat. VALUES dan INTO milik INSERT, bukan UPDATE."
+    },
+    {
+      "node": "n2",
       "type": "write",
       "prompt": "Ubah kondisi barang bukti dengan id 3 menjadi 'rusak'.",
-      "boleh": [
-        "UPDATE"
-      ],
-      "wajib": [
-        "UPDATE",
-        "WHERE"
-      ],
+      "boleh": ["UPDATE"],
+      "wajib": ["UPDATE", "WHERE"],
       "aturanKolom": "tepat",
       "answer": "UPDATE barang_bukti SET kondisi = 'rusak' WHERE id = 3",
       "pemeriksa": "SELECT * FROM barang_bukti",
@@ -167,18 +232,28 @@
     },
     {
       "node": "n3",
+      "type": "pilih",
+      "prompt": "Apa yang terjadi jika DELETE FROM log_cctv dijalankan tanpa WHERE?",
+      "options": [
+        "Tidak ada baris yang terhapus",
+        "Semua baris log_cctv terhapus",
+        "Hanya baris pertama yang terhapus",
+        "Tabel log_cctv ikut hilang"
+      ],
+      "answerIndex": 1,
+      "hints": [
+        "WHERE yang membatasi baris mana yang kena.",
+        "Tanpa WHERE, tidak ada baris yang dikecualikan.",
+        "Tabelnya tetap ada, hanya isinya yang hilang."
+      ],
+      "explanation": "DELETE tanpa WHERE menghapus semua baris, tetapi tabelnya tetap ada. Karena itu WHERE wajib dicek dulu."
+    },
+    {
+      "node": "n3",
       "type": "susun",
       "prompt": "Susun query yang menghapus semua log kamera yang berstatus mati.",
-      "pieces": [
-        "WHERE status = 'mati'",
-        "DELETE FROM",
-        "log_cctv"
-      ],
-      "answer": [
-        "DELETE FROM",
-        "log_cctv",
-        "WHERE status = 'mati'"
-      ],
+      "pieces": ["WHERE status = 'mati'", "DELETE FROM", "log_cctv"],
+      "answer": ["DELETE FROM", "log_cctv", "WHERE status = 'mati'"],
       "hints": [
         "Mulai dengan DELETE FROM.",
         "Lalu nama tabel.",
@@ -190,13 +265,8 @@
       "node": "n3",
       "type": "write",
       "prompt": "Hapus semua log CCTV yang berstatus 'mati'.",
-      "boleh": [
-        "DELETE"
-      ],
-      "wajib": [
-        "DELETE",
-        "WHERE"
-      ],
+      "boleh": ["DELETE"],
+      "wajib": ["DELETE", "WHERE"],
       "aturanKolom": "tepat",
       "answer": "DELETE FROM log_cctv WHERE status = 'mati'",
       "pemeriksa": "SELECT * FROM log_cctv",
@@ -211,12 +281,7 @@
       "node": "n5",
       "type": "pilih",
       "prompt": "Penyidik menulis: UPDATE log_cctv SET status = 'arsip' WHERE jam < '22:00'. Berapa baris yang berubah?",
-      "options": [
-        "2",
-        "7",
-        "4",
-        "3"
-      ],
+      "options": ["2", "7", "4", "3"],
       "answerIndex": 3,
       "hints": [
         "Cek jam tiap baris: 20:00, 21:30, 21:00 kurang dari 22:00.",
@@ -227,15 +292,24 @@
     },
     {
       "node": "n5",
+      "type": "lengkapi",
+      "prompt": "Lengkapi query untuk menandai log kamera K2 setelah jam 22.00 dengan status 'periksa'.",
+      "template": "UPDATE log_cctv ___ status = 'periksa' ___ kamera = 'K2' ___ jam > '22:00'",
+      "bank": ["SET", "WHERE", "AND", "OR", "VALUES"],
+      "answer": [0, 1, 2],
+      "hints": [
+        "Nilai baru ditulis setelah SET.",
+        "Syarat pertama dibuka dengan WHERE.",
+        "Kedua syarat harus terpenuhi bersamaan, jadi pakai AND."
+      ],
+      "explanation": "AND membuat baris harus memenuhi dua syarat. Log K2 jam 22:15 dan 23:05 berubah sekaligus."
+    },
+    {
+      "node": "n5",
       "type": "write",
       "prompt": "Tandai semua log yang direkam sebelum jam '22:00' dengan status 'arsip'.",
-      "boleh": [
-        "UPDATE"
-      ],
-      "wajib": [
-        "UPDATE",
-        "WHERE"
-      ],
+      "boleh": ["UPDATE"],
+      "wajib": ["UPDATE", "WHERE"],
       "aturanKolom": "tepat",
       "answer": "UPDATE log_cctv SET status = 'arsip' WHERE jam < '22:00'",
       "pemeriksa": "SELECT * FROM log_cctv",
@@ -250,15 +324,8 @@
       "node": "n6",
       "type": "write",
       "prompt": "Hapus semua log yang berstatus 'mati', lalu tambahkan log baru: id 8, kamera 'K1', jam '23:45', status 'aktif'.",
-      "boleh": [
-        "DELETE",
-        "INSERT"
-      ],
-      "wajib": [
-        "DELETE",
-        "INSERT",
-        "WHERE"
-      ],
+      "boleh": ["DELETE", "INSERT"],
+      "wajib": ["DELETE", "INSERT", "WHERE"],
       "aturanKolom": "tepat",
       "answer": "DELETE FROM log_cctv WHERE status = 'mati'; INSERT INTO log_cctv VALUES (8, 'K1', '23:45', 'aktif')",
       "pemeriksa": "SELECT * FROM log_cctv",

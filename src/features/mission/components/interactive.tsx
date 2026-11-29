@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import type { CaseExample } from "@/features/course/schemas";
+import { splitTemplate } from "@/features/mission/fill";
 
 type Tone = { border: string; bg: string; text: string };
 
@@ -288,5 +290,183 @@ function PasangRight({
       {owner !== -1 ? `${owner + 1}. ` : ""}
       {text}
     </button>
+  );
+}
+
+type LengkapiProps = {
+  template: string;
+  bank: string[];
+  disabled: boolean;
+  onChange: (fill: number[] | null) => void;
+};
+
+// Ketuk kata di bank untuk mengisi celah yang aktif. Ketuk celah yang terisi untuk mengosongkannya.
+export function LengkapiQuery({
+  template,
+  bank,
+  disabled,
+  onChange,
+}: LengkapiProps) {
+  const segments = splitTemplate(template);
+  const [fill, setFill] = useState<(number | null)[]>(() =>
+    segments.slice(1).map(() => null),
+  );
+  const [active, setActive] = useState(0);
+
+  function publish(next: (number | null)[]) {
+    setFill(next);
+    onChange(next.every((item) => item !== null) ? (next as number[]) : null);
+  }
+
+  function tapBlank(blank: number) {
+    setActive(blank);
+    if (fill[blank] !== null) {
+      publish(fill.map((item, i) => (i === blank ? null : item)));
+    }
+  }
+
+  function tapWord(word: number) {
+    const next = fill.map((item, i) => (i === active ? word : item));
+    publish(next);
+    const empty = next.indexOf(null);
+    if (empty !== -1) setActive(empty);
+  }
+
+  return (
+    <div className="flex flex-col gap-4">
+      <p className="rounded-2xl border-2 border-b-4 border-line bg-[#FCFCFF] p-3 font-mono text-[15px] font-semibold leading-[2.4] text-ink">
+        {segments.map((segment, position) => {
+          const word = fill[position];
+          return (
+            <span
+              // biome-ignore lint/suspicious/noArrayIndexKey: posisi potongan adalah identitasnya dalam template
+              key={position}
+            >
+              {segment}
+              {position < segments.length - 1 ? (
+                <button
+                  type="button"
+                  aria-label={`Celah ${position + 1}`}
+                  aria-pressed={active === position}
+                  disabled={disabled}
+                  onClick={() => tapBlank(position)}
+                  className={`mx-0.5 inline-block min-h-10 min-w-16 rounded-lg border-2 border-b-[3px] px-2 align-middle font-bold leading-8 ${word != null ? "border-ind bg-ind-soft text-ind-7" : active === position ? "border-dashed border-[#F59E0B] bg-[#FEF3C7] text-[#78350F]" : "border-dashed border-line bg-white text-ink-soft"}`}
+                >
+                  {word != null ? bank[word] : "?"}
+                </button>
+              ) : null}
+            </span>
+          );
+        })}
+      </p>
+      <div>
+        <p className="mb-2 text-[13px] font-semibold text-ink-soft">
+          Ketuk kata untuk celah {active + 1}
+        </p>
+        <div className="flex flex-wrap gap-2">
+          {bank.map((word, position) => (
+            <button
+              key={word}
+              type="button"
+              disabled={disabled}
+              onClick={() => tapWord(position)}
+              className={`${chipBase} border-line bg-white text-ink`}
+            >
+              {word}
+            </button>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// Query contoh dipecah per bagian. Warna bagian di query sama dengan warna penjelasannya.
+export function ContohQuery({ contoh }: { contoh: CaseExample }) {
+  const toneAt = (position: number) =>
+    PAIR_TONES[position % PAIR_TONES.length] ?? PAIR_TONES[0];
+  return (
+    <div className="flex flex-col gap-3">
+      <p className="rounded-2xl border-2 border-line bg-[#FCFCFF] p-3 font-mono text-[14px] font-semibold leading-[1.9]">
+        {contoh.bagian.map((part, position) => (
+          <span
+            // biome-ignore lint/suspicious/noArrayIndexKey: urutan bagian tetap
+            key={position}
+          >
+            {position > 0 ? " " : null}
+            <span
+              className="rounded-md px-1 py-0.5 [box-decoration-break:clone]"
+              style={{
+                background: toneAt(position)?.bg,
+                color: toneAt(position)?.text,
+              }}
+            >
+              {part.kode}
+            </span>
+          </span>
+        ))}
+      </p>
+      <ol className="grid gap-2">
+        {contoh.bagian.map((part, position) => (
+          <li
+            // biome-ignore lint/suspicious/noArrayIndexKey: urutan bagian tetap
+            key={position}
+            className="flex flex-col items-start gap-1.5 rounded-[14px] border-[1.5px] border-line bg-white px-3 py-2.5"
+          >
+            <code
+              className="rounded-lg px-2 py-0.5 font-mono text-sm font-bold"
+              style={{
+                background: toneAt(position)?.bg,
+                color: toneAt(position)?.text,
+              }}
+            >
+              {part.kode}
+            </code>
+            <span className="text-[15px] leading-snug text-ink">
+              {part.arti}
+            </span>
+          </li>
+        ))}
+      </ol>
+      {contoh.hasil ? (
+        <div>
+          <p className="mb-1.5 text-[13px] font-semibold text-ink-soft">
+            Hasilnya
+          </p>
+          <div className="overflow-x-auto rounded-xl border-[1.5px] border-line">
+            <table className="w-full font-mono text-[13px]">
+              <thead className="bg-[#F6F5FC] text-left text-ink-soft">
+                <tr>
+                  {contoh.hasil.columns.map((column) => (
+                    <th key={column} className="px-3 py-1.5 font-bold">
+                      {column}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {contoh.hasil.rows.map((row, rowIndex) => (
+                  <tr
+                    // biome-ignore lint/suspicious/noArrayIndexKey: baris contoh tidak punya id
+                    key={rowIndex}
+                    className="border-t border-line"
+                  >
+                    {row.map((cell, cellIndex) => (
+                      <td
+                        // biome-ignore lint/suspicious/noArrayIndexKey: sel contoh tidak punya id
+                        key={cellIndex}
+                        className="px-3 py-1.5"
+                      >
+                        {cell === null ? "NULL" : String(cell)}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      ) : null}
+    </div>
   );
 }

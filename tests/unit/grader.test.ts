@@ -234,3 +234,31 @@ describe("gradeAnswer: tebak, salah, pasang", () => {
     ).toBe(false);
   });
 });
+
+describe("gradeAnswer: lengkapi", () => {
+  const lengkapi: CaseQuestion = {
+    node: "n1",
+    type: "lengkapi",
+    prompt: "Lengkapi query.",
+    template: "SELECT ___(jumlah) FROM transaksi ___ dari_id",
+    bank: ["SUM", "COUNT", "GROUP BY", "ORDER BY"],
+    answer: [0, 2],
+    hints: [],
+    explanation: "",
+  };
+
+  it("benar hanya jika setiap celah berisi kata yang tepat", async () => {
+    expect(
+      (await gradeAnswer(lengkapi, "seed", { type: "lengkapi", fill: [0, 2] }))
+        .correct,
+    ).toBe(true);
+    expect(
+      (await gradeAnswer(lengkapi, "seed", { type: "lengkapi", fill: [1, 2] }))
+        .correct,
+    ).toBe(false);
+    expect(
+      (await gradeAnswer(lengkapi, "seed", { type: "lengkapi", fill: [0] }))
+        .correct,
+    ).toBe(false);
+  });
+});

@@ -1,10 +1,16 @@
+import { TRPCError } from "@trpc/server";
 import { and, asc, count, eq, inArray } from "drizzle-orm";
 import { nodeFailure, nodeProgress } from "@/features/mission/schema";
 import { db } from "@/server/db";
 import { COURSES } from "./data";
-import { computeNodeStatuses, type NodeStatus } from "./path";
+import {
+  computeNodeStatuses,
+  isCaseComplete,
+  type NodeStatus,
+  pickCaseIndex,
+} from "./path";
 import { caseContent, course } from "./schema";
-import { caseBodySchema } from "./schemas";
+import { type CaseNode, caseBodySchema } from "./schemas";
 
 export async function listCourses() {
   const rows = await db
@@ -31,8 +37,14 @@ export type CaseListItem = {
 };
 
 // Kasus yang sedang dikerjakan: kasus pertama yang belum tuntas, atau kasus terakhir jika semua tuntas.
+// Jika caseId diberikan, kasus itu yang dimuat, selama sudah terbuka (kasus yang sedang dikerjakan atau yang lebih awal).
+// Dengan begitu menyelesaikan kasus tidak mengalihkan misi yang masih berjalan ke kasus berikutnya.
 // Mengembalikan caseRow null jika kursus belum punya kasus (keadaan "kasus sedang ditulis").
-export async function loadCaseBundle(userId: string, courseId: string) {
+export async function loadCaseBundle(
+  userId: string,
+  courseId: string,
+  caseId?: string,
+) {
   const [courseRow] = await db
     .select()
     .from(course)
@@ -51,6 +63,8 @@ export async function loadCaseBundle(userId: string, courseId: string) {
       caseRow: null,
       body: null,
       statuses: null,
+      completed: null,
+      previous: [] as PreviousCase[],
       cases: [] as CaseListItem[],
     };
 
@@ -72,16 +86,26 @@ export async function loadCaseBundle(userId: string, courseId: string) {
     keys.add(row.nodeKey);
     completedByCase.set(row.caseId, keys);
   }
-  const isComplete = (row: (typeof caseRows)[number]) => {
-    const keys = completedByCase.get(row.id);
-    return row.body.nodes
-      .filter((node) => node.type !== "chest")
-      .every((node) => keys?.has(node.key));
-  };
+  const isComplete = (row: (typeof caseRows)[number]) =>
+    isCaseComplete(row.body.nodes, completedByCase.get(row.id) ?? new Set());
 
-  const firstOpen = caseRows.findIndex((row) => !isComplete(row));
-  const selectedIndex = firstOpen === -1 ? caseRows.length - 1 : firstOpen;
-  const caseRow = caseRows[selectedIndex];
+  const ids = caseRows.map((row) => row.id);
+  const complete = caseRows.map(isComplete);
+  const picked = pickCaseIndex(ids, complete, caseId);
+  if ("error" in picked) {
+    throw new TRPCError(
+      picked.error === "not-found"
+        ? { code: "NOT_FOUND", message: "Kasus tidak ditemukan." }
+        : {
+            code: "FORBIDDEN",
+            message: "Tuntaskan kasus sebelumnya untuk membuka kasus ini.",
+          },
+    );
+  }
+  const requestedIndex = picked.index;
+  const currentIndex = (pickCaseIndex(ids, complete) as { index: number })
+    .index;
+  const caseRow = caseRows[requestedIndex];
   const cases = caseRows.map(
     (row, index): CaseListItem => ({
       id: row.id,
@@ -89,7 +113,7 @@ export async function loadCaseBundle(userId: string, courseId: string) {
       title: row.title,
       status: isComplete(row)
         ? "done"
-        : index === selectedIndex
+        : index === currentIndex
           ? "current"
           : "locked",
     }),
@@ -102,14 +126,47 @@ export async function loadCaseBundle(userId: string, courseId: string) {
     .where(
       and(eq(nodeFailure.userId, userId), eq(nodeFailure.caseId, caseRow.id)),
     );
+  const completed = completedByCase.get(caseRow.id) ?? new Set<string>();
   const statuses = computeNodeStatuses(
     body.nodes,
-    completedByCase.get(caseRow.id) ?? new Set<string>(),
+    completed,
     new Set(failed.map((row) => row.nodeKey)),
   );
 
-  return { course: courseRow, caseRow, body, statuses, cases };
+  // Kasus yang sudah dilewati tetap tampil di peta supaya bisa digulir dan diulang.
+  const previous = caseRows
+    .slice(0, requestedIndex)
+    .map((row): PreviousCase => {
+      const keys = completedByCase.get(row.id) ?? new Set<string>();
+      return {
+        id: row.id,
+        number: row.number,
+        title: row.title,
+        nodes: row.body.nodes,
+        completed: keys,
+        statuses: computeNodeStatuses(row.body.nodes, keys, new Set()),
+      };
+    });
+
+  return {
+    course: courseRow,
+    caseRow,
+    body,
+    statuses,
+    completed,
+    previous,
+    cases,
+  };
 }
+
+export type PreviousCase = {
+  id: string;
+  number: string;
+  title: string;
+  nodes: CaseNode[];
+  completed: Set<string>;
+  statuses: Map<string, NodeStatus>;
+};
 
 export type LoadedCase = NonNullable<
   Awaited<ReturnType<typeof loadCaseBundle>>

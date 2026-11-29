@@ -26,13 +26,17 @@ Satu kasus = satu file JSON, sesuai SDD 5.1 (`docs/claude/SDD.md`).
 
 - `course`, `number`, `title`, `story`, `seed`: identitas dan data contoh kasus.
 - `nodes`: 6 node per kasus (3 misi, 1 kotak bukti, 1 misi, 1 interogasi). Tiap misi dan interogasi wajib punya `bukti`: nama bukti yang didapat setelah tuntas, ditampilkan di briefing. Tulis sebagai nama barang bukti, bukan kesimpulannya, supaya tidak membocorkan jawaban. Briefing juga memakai `cerita` (satu atau dua kalimat cerita yang membuka misi) dan `pelajaran` (penjelasan singkat materi misi). Keduanya wajib untuk misi dan interogasi.
+- `contoh`: wajib untuk setiap misi (`type: "mission"`). Isinya query contoh yang dipecah jadi `bagian`, masing-masing `{ "kode", "arti" }`. Query lengkapnya adalah semua `kode` digabung dengan spasi. `arti` menjelaskan fungsi bagian itu dalam satu kalimat. `hasil` (`columns`, `rows`) boleh diisi dan harus sama persis dengan hasil query di `seed`. Contoh dikirim ke browser, jadi query-nya tidak boleh sama dengan kunci jawaban soal `write` di node itu. Pakai nilai, kolom, atau syarat yang berbeda.
+- Setiap misi punya 3 sampai 4 soal yang naik bertahap. Soal pertama bukan `write` (biasanya `pilih`), di tengah ada `susun` atau `lengkapi`, dan soal terakhir `write`.
+- `kesimpulan`: siapa pelakunya atau apa hasil kasus, dua sampai empat kalimat. Wajib. Hanya ditampilkan di berkas setelah semua misi kasus selesai, jadi boleh membuka jawaban. Isinya harus cocok dengan `seed` dan `tersangka`.
 - `questions`: soal per node. `answer` adalah kunci jawaban dan tidak boleh dikirim ke browser.
 - `boleh`, `wajib`, `aturanKolom`: batasan query yang diterima.
 - `pemeriksa`: diisi hanya untuk soal yang mengubah data.
-- Tipe soal: `write`, `pilih`, `susun`, dan tiga tipe interaktif.
+- Tipe soal: `write`, `pilih`, `susun`, `lengkapi`, dan tiga tipe interaktif.
   - `tebak`: ketuk baris yang lolos. Isi `columns`, `rows`, dan `answer` (indeks baris).
   - `salah`: ketuk token yang keliru, lalu pilih perbaikan. Isi `tokens`, `wrongIndex`, `options`, `fixIndex`.
   - `pasang`: pasangkan `kiri` dengan `kanan`. `answer[i]` adalah indeks `kanan` untuk `kiri[i]`.
+  - `lengkapi`: query dengan celah `___` di `template`, diisi kata dari `bank`. `answer[i]` adalah indeks `bank` untuk celah ke-i. Satu sampai empat celah. Template yang sudah diisi harus bisa dijalankan di `seed`.
 - Kasus dikerjakan berurutan menurut `number`. Kasus berikutnya terbuka setelah semua node kasus sebelumnya tuntas.
 
 Sebelum dipakai, cocokkan `seed` dengan prototipe (lihat catatan di `docs/claude/kasus-01.md`).

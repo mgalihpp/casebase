@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { computeNodeStatuses } from "@/features/course/path";
+import {
+  computeNodeStatuses,
+  countDoneNodes,
+  isCaseComplete,
+  pickCaseIndex,
+  unlockedClues,
+} from "@/features/course/path";
 import type { CaseNode } from "@/features/course/schemas";
 
 const mission = (key: string): CaseNode => ({ key, type: "mission" });
@@ -73,5 +79,99 @@ describe("computeNodeStatuses", () => {
     const nodes = [mission("a"), mission("b")];
     const statuses = computeNodeStatuses(nodes, new Set(["a", "b"]), new Set());
     expect([...statuses.values()]).toEqual(["done", "done"]);
+  });
+});
+
+describe("isCaseComplete", () => {
+  const nodes = [mission("a"), chest("box"), mission("b"), boss("final")];
+
+  it("kasus belum tuntas selama masih ada misi atau interogasi yang belum selesai", () => {
+    expect(isCaseComplete(nodes, new Set(["a", "b"]))).toBe(false);
+  });
+
+  it("kotak bukti yang belum diklaim tidak menahan kasus", () => {
+    expect(isCaseComplete(nodes, new Set(["a", "b", "final"]))).toBe(true);
+  });
+
+  it("kasus tanpa node tidak dianggap tuntas", () => {
+    expect(isCaseComplete([], new Set())).toBe(false);
+  });
+});
+
+describe("countDoneNodes", () => {
+  it("menghitung kotak bukti selesai bersama node sebelumnya, seperti peta", () => {
+    const nodes = [mission("a"), chest("box"), mission("b")];
+    expect(countDoneNodes(nodes, new Set(["a"]))).toBe(2);
+    expect(countDoneNodes(nodes, new Set(["a", "b"]))).toBe(3);
+  });
+});
+
+describe("pickCaseIndex", () => {
+  const ids = ["k1", "k2", "k3"];
+
+  it("tanpa permintaan memilih kasus pertama yang belum tuntas", () => {
+    expect(pickCaseIndex(ids, [true, false, false])).toEqual({ index: 1 });
+  });
+
+  it("memilih kasus terakhir jika semua tuntas", () => {
+    expect(pickCaseIndex(ids, [true, true, true])).toEqual({ index: 2 });
+  });
+
+  it("kasus yang baru dituntaskan tetap bisa dimuat lewat id-nya", () => {
+    expect(pickCaseIndex(ids, [true, false, false], "k1")).toEqual({
+      index: 0,
+    });
+  });
+
+  it("kasus yang sedang dikerjakan bisa diminta langsung", () => {
+    expect(pickCaseIndex(ids, [true, false, false], "k2")).toEqual({
+      index: 1,
+    });
+  });
+
+  it("menolak kasus yang belum terbuka", () => {
+    expect(pickCaseIndex(ids, [true, false, false], "k3")).toEqual({
+      error: "locked",
+    });
+  });
+
+  it("menolak id yang tidak ada", () => {
+    expect(pickCaseIndex(ids, [false, false, false], "x")).toEqual({
+      error: "not-found",
+    });
+  });
+});
+
+describe("unlockedClues", () => {
+  const nodes = [mission("a"), mission("b"), chest("box"), mission("c")];
+  const bukti = ["b1", "b2", "b3"];
+  const tersangka = ["t1", "t2"];
+
+  it("belum ada bukti dan tersangka sebelum misi pertama selesai", () => {
+    expect(unlockedClues(nodes, new Set(), bukti, tersangka)).toEqual({
+      bukti: [],
+      tersangka: [],
+    });
+  });
+
+  it("membuka satu bukti per misi selesai dan menahan tersangka", () => {
+    expect(unlockedClues(nodes, new Set(["a", "b"]), bukti, tersangka)).toEqual(
+      {
+        bukti: ["b1", "b2"],
+        tersangka: [],
+      },
+    );
+  });
+
+  it("kotak bukti tidak membuka petunjuk", () => {
+    expect(
+      unlockedClues(nodes, new Set(["box"]), bukti, tersangka).bukti,
+    ).toEqual([]);
+  });
+
+  it("tersangka tampil setelah semua bukti terkumpul", () => {
+    expect(
+      unlockedClues(nodes, new Set(["a", "b", "c"]), bukti, tersangka),
+    ).toEqual({ bukti, tersangka });
   });
 });

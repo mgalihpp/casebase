@@ -23,10 +23,16 @@ import {
 import { keywordChips, parseTables } from "@/features/mission/keywords";
 import { xpFor } from "@/features/mission/rewards";
 import { useTRPC } from "@/trpc/client";
-import { PasangKunci, SalahToken, TebakRows } from "./interactive";
+import {
+  ContohQuery,
+  LengkapiQuery,
+  PasangKunci,
+  SalahToken,
+  TebakRows,
+} from "./interactive";
 import { MissionBriefing } from "./mission-briefing";
 
-type Props = { courseId: string; nodeKey: string };
+type Props = { courseId: string; caseId: string; nodeKey: string };
 
 type Answer =
   | { type: "write"; query: string }
@@ -34,7 +40,8 @@ type Answer =
   | { type: "susun"; order: string[] }
   | { type: "tebak"; rows: number[] }
   | { type: "salah"; token: number; fix: number }
-  | { type: "pasang"; pairs: number[] };
+  | { type: "pasang"; pairs: number[] }
+  | { type: "lengkapi"; fill: number[] };
 
 type Reward = { xp: number; score: number; lantern: number };
 
@@ -47,7 +54,7 @@ type Check = {
   reward: Reward | null;
 };
 
-type Sheet = "petunjuk" | "skema" | "keluar" | null;
+type Sheet = "petunjuk" | "skema" | "contoh" | "keluar" | null;
 
 const HEARTS = 5;
 const HINT_MAX = 3;
@@ -71,6 +78,22 @@ const CONFETTI = Array.from({ length: 26 }, (_, i) => ({
   rotate: (i * 47) % 360,
 }));
 
+// Di layar sempit, teks tombol alat disembunyikan bertahap supaya tetap satu baris.
+const toolButton =
+  "flex min-h-11 min-w-11 items-center justify-center gap-1 px-1.5 font-display text-[14px] font-black text-ind";
+const toolText = "max-[359px]:hidden";
+const hintText = "max-[419px]:hidden";
+const TOOL_ICON = {
+  viewBox: "0 0 24 24",
+  width: 18,
+  height: 18,
+  fill: "none",
+  stroke: "currentColor",
+  strokeWidth: 2.2,
+  strokeLinecap: "round",
+  strokeLinejoin: "round",
+} as const;
+
 // Pewarnaan sederhana untuk editor, meniru highlight di desain.
 function rupiah(value: unknown) {
   return `Rp${Number(value).toLocaleString("id-ID")}`;
@@ -78,9 +101,9 @@ function rupiah(value: unknown) {
 
 type MissionData = NonNullable<ReturnType<typeof useMissionStart>["data"]>;
 
-export function MissionScreen({ courseId, nodeKey }: Props) {
+export function MissionScreen({ courseId, caseId, nodeKey }: Props) {
   const router = useRouter();
-  const { data, error, isPending } = useMissionStart(courseId, nodeKey);
+  const { data, error, isPending } = useMissionStart(courseId, caseId, nodeKey);
 
   if (error?.data?.code === "UNAUTHORIZED") {
     router.replace("/masuk");
@@ -109,12 +132,20 @@ export function MissionScreen({ courseId, nodeKey }: Props) {
     );
   }
 
-  return <MissionPlay courseId={courseId} nodeKey={nodeKey} data={data} />;
+  return (
+    <MissionPlay
+      courseId={courseId}
+      caseId={caseId}
+      nodeKey={nodeKey}
+      data={data}
+    />
+  );
 }
 
 // Dipisah dari MissionScreen agar posisi soal bisa diisi dari data server saat pertama dirender.
 function MissionPlay({
   courseId,
+  caseId,
   nodeKey,
   data,
 }: Props & { data: MissionData }) {
@@ -155,7 +186,13 @@ function MissionPlay({
     const openedCount = data.hintsOpened[index]?.length ?? 0;
     if (hintTexts.length >= openedCount) return;
     hint.mutate(
-      { courseId, nodeKey, questionIndex: index, hintIndex: hintTexts.length },
+      {
+        courseId,
+        caseId,
+        nodeKey,
+        questionIndex: index,
+        hintIndex: hintTexts.length,
+      },
       {
         onSuccess: (opened) => setHintTexts((texts) => [...texts, opened.text]),
       },
@@ -167,6 +204,7 @@ function MissionPlay({
     hint.isPending,
     hint.mutate,
     courseId,
+    caseId,
     nodeKey,
   ]);
 
@@ -213,7 +251,7 @@ function MissionPlay({
 
   function submit(answer: Answer) {
     check.mutate(
-      { courseId, nodeKey, questionIndex: index, answer },
+      { courseId, caseId, nodeKey, questionIndex: index, answer },
       {
         onSuccess: (outcome) => {
           setResult(outcome);
@@ -248,10 +286,11 @@ function MissionPlay({
     } else if (
       question.type === "tebak" ||
       question.type === "salah" ||
-      question.type === "pasang"
+      question.type === "pasang" ||
+      question.type === "lengkapi"
     ) {
       if (draft) submit(draft);
-    } else {
+    } else if (question.type === "susun") {
       submit({
         type: "susun",
         order: placed.map((position) => question.pieces[position] ?? ""),
@@ -281,7 +320,13 @@ function MissionPlay({
 
   function openNextHint() {
     hint.mutate(
-      { courseId, nodeKey, questionIndex: index, hintIndex: openedHere },
+      {
+        courseId,
+        caseId,
+        nodeKey,
+        questionIndex: index,
+        hintIndex: openedHere,
+      },
       {
         onSuccess: (opened) => {
           setHintTexts((texts) => [...texts, opened.text]);
@@ -466,55 +511,58 @@ function MissionPlay({
         </header>
 
         <div className="flex items-center justify-between gap-2">
-          <span className="font-display text-[15px] font-black text-ind">
+          <span className="whitespace-nowrap font-display text-[15px] font-black text-ind">
             {LABEL_SOAL[question.type]}
           </span>
-          {question.type === "write" ? (
-            <div className="flex">
+          <div className="flex whitespace-nowrap">
+            {data.node.contoh ? (
+              <button
+                type="button"
+                onClick={() => setSheet("contoh")}
+                aria-haspopup="dialog"
+                aria-label="Contoh"
+                className={toolButton}
+              >
+                <svg {...TOOL_ICON} aria-hidden="true">
+                  <path d="M4 5a2 2 0 0 1 2-2h12v16H6a2 2 0 0 0-2 2z" />
+                  <path d="M4 21V5M9 8h5" />
+                </svg>
+                <span className={toolText}>Contoh</span>
+              </button>
+            ) : null}
+            {question.type === "write" ? (
               <button
                 type="button"
                 onClick={() => setSheet("skema")}
                 aria-haspopup="dialog"
-                className="min-h-11 px-2 font-display text-[15px] font-black text-ind"
+                aria-label="Skema"
+                className={toolButton}
               >
-                <svg
-                  viewBox="0 0 24 24"
-                  width="18"
-                  height="18"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2.2"
-                  aria-hidden="true"
-                  className="mr-1 inline"
-                >
+                <svg {...TOOL_ICON} aria-hidden="true">
                   <rect x="3" y="4" width="18" height="16" rx="2" />
                   <path d="M3 10h18M9 10v10" />
                 </svg>
-                Skema
+                <span className={toolText}>Skema</span>
               </button>
+            ) : null}
+            {question.type === "write" ? (
               <button
                 type="button"
                 onClick={() => setSheet("petunjuk")}
                 aria-haspopup="dialog"
-                className="min-h-11 px-2 font-display text-[15px] font-black text-ind"
+                aria-label={`Petunjuk ${openedHere} dari ${HINT_MAX}`}
+                className={toolButton}
               >
-                <svg
-                  viewBox="0 0 24 24"
-                  width="18"
-                  height="18"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2.2"
-                  strokeLinecap="round"
-                  aria-hidden="true"
-                  className="mr-1 inline"
-                >
+                <svg {...TOOL_ICON} aria-hidden="true">
                   <path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9V16h7v-2.1A6 6 0 0 0 12 3z" />
                 </svg>
-                Petunjuk {openedHere}/{HINT_MAX}
+                <span className={hintText}>Petunjuk</span>
+                <span aria-hidden="true">
+                  {openedHere}/{HINT_MAX}
+                </span>
               </button>
-            </div>
-          ) : null}
+            ) : null}
+          </div>
         </div>
 
         <h2
@@ -718,6 +766,16 @@ function MissionPlay({
                 setDraft(pairs ? { type: "pasang", pairs } : null)
               }
             />
+          ) : question.type === "lengkapi" ? (
+            <LengkapiQuery
+              key={`lengkapi-${index}`}
+              template={question.template}
+              bank={question.bank}
+              disabled={check.isPending || result !== null}
+              onChange={(fill) =>
+                setDraft(fill ? { type: "lengkapi", fill } : null)
+              }
+            />
           ) : (
             <SusunPieces
               pieces={question.pieces}
@@ -852,6 +910,25 @@ function MissionPlay({
           ) : null}
         </div>
       </BottomSheet>
+
+      {data.node.contoh ? (
+        <BottomSheet
+          open={sheet === "contoh"}
+          onClose={closeSheet}
+          title="Contoh query"
+        >
+          <div className="flex flex-col gap-4">
+            <ContohQuery contoh={data.node.contoh} />
+            <button
+              type="button"
+              onClick={closeSheet}
+              className={buttonSecondary}
+            >
+              Kembali ke soal
+            </button>
+          </div>
+        </BottomSheet>
+      ) : null}
 
       <BottomSheet open={sheet === "skema"} onClose={closeSheet} title="Skema">
         <div className="flex flex-col gap-4">
