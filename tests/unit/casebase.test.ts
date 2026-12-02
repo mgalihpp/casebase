@@ -6,9 +6,10 @@ import { caseBodySchema } from "@/features/course/schemas";
 import { exampleQuery, fillTemplate } from "@/features/mission/fill";
 
 const root = join(process.cwd(), "casebase");
-// Satu folder per kursus: sql, lite, dan seterusnya.
+// Satu folder per kursus. Kursus dengan mesin sendiri punya tes kasusnya sendiri.
+const OWN_ENGINE = ["redis", "mongo"];
 const files = readdirSync(root, { withFileTypes: true })
-  .filter((entry) => entry.isDirectory())
+  .filter((entry) => entry.isDirectory() && !OWN_ENGINE.includes(entry.name))
   .flatMap((entry) =>
     readdirSync(join(root, entry.name)).map((file) => join(entry.name, file)),
   );
