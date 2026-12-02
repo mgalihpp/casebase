@@ -89,7 +89,8 @@ Isi `.env`:
 
 | Variabel | Keterangan |
 | --- | --- |
-| `DATABASE_URL` | Koneksi PostgreSQL |
+| `DATABASE_URL` | Koneksi PostgreSQL. Untuk Supabase pakai Transaction pooler (port 6543) |
+| `DIRECT_URL` | Opsional. Koneksi untuk migrasi drizzle-kit (Supabase: Session pooler, port 5432) |
 | `BETTER_AUTH_URL` | URL aplikasi, misalnya `http://localhost:3000` |
 | `BETTER_AUTH_SECRET` | Buat dengan `openssl rand -base64 32` |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Opsional, untuk login Google |
