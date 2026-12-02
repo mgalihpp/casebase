@@ -13,6 +13,11 @@ import {
 } from "@/components/ui/styles";
 import { findCourse } from "@/features/course/data";
 import { LABEL_SOAL, shouldShowBriefing } from "@/features/mission/briefing";
+import {
+  runRedis,
+  seedKeys,
+  seedSchema,
+} from "@/features/mission/engine/redis";
 import { type RunOutcome, runSql } from "@/features/mission/engine/run-sql";
 import { highlight, type Token } from "@/features/mission/highlight";
 import {
@@ -21,6 +26,7 @@ import {
   useMissionStart,
 } from "@/features/mission/hooks";
 import { keywordChips, parseTables } from "@/features/mission/keywords";
+import { highlightRedis, redisChips } from "@/features/mission/redis-judge";
 import { xpFor } from "@/features/mission/rewards";
 import { useTRPC } from "@/trpc/client";
 import { EvidenceDrop } from "./evidence-drop";
@@ -219,7 +225,11 @@ function MissionPlay({
   if (!meta) return null;
 
   const total = data.questions.length;
-  const tables = parseTables(data.case.seed);
+  const redis = courseId === "redis";
+  const tables = redis
+    ? seedSchema(data.case.seed)
+    : parseTables(data.case.seed);
+  const paint = redis ? highlightRedis : highlight;
   const hintsUsed = data.hintsOpened.reduce(
     (sum, list) => sum + list.length,
     0,
@@ -302,7 +312,9 @@ function MissionPlay({
   async function handleRun() {
     if (!data) return;
     setRunning(true);
-    setRun(await runSql(data.case.seed, code));
+    setRun(
+      await (courseId === "redis" ? runRedis : runSql)(data.case.seed, code),
+    );
     setRunning(false);
   }
 
@@ -628,7 +640,7 @@ function MissionPlay({
                   aria-hidden="true"
                   className="pointer-events-none m-0 min-h-[132px] whitespace-pre-wrap break-words px-4 py-3.5 font-mono text-[16px] leading-[1.6] text-ink"
                 >
-                  {highlight(code).map((tokens, lineIndex) => (
+                  {paint(code).map((tokens, lineIndex) => (
                     <span
                       // biome-ignore lint/suspicious/noArrayIndexKey: baris editor tidak punya id dan urutannya tetap
                       key={lineIndex}
@@ -654,7 +666,9 @@ function MissionPlay({
                   spellCheck={false}
                   autoCapitalize="off"
                   autoComplete="off"
-                  placeholder="Tulis query di sini"
+                  placeholder={
+                    redis ? "Tulis perintah di sini" : "Tulis query di sini"
+                  }
                   value={code}
                   onChange={(event) => setCode(event.target.value)}
                   className="absolute inset-0 h-full w-full resize-none overflow-hidden bg-transparent px-4 py-3.5 font-mono text-[16px] leading-[1.6] text-transparent caret-ind outline-none placeholder:text-ink-soft"
@@ -675,7 +689,10 @@ function MissionPlay({
                 aria-label="Sisipkan kata kunci"
                 className="mt-2.5 flex flex-wrap gap-2"
               >
-                {keywordChips(question.kataKunci, tables).map((keyword) => (
+                {(redis
+                  ? redisChips(question.kataKunci, seedKeys(data.case.seed))
+                  : keywordChips(question.kataKunci, tables)
+                ).map((keyword) => (
                   <button
                     key={keyword}
                     type="button"
@@ -964,7 +981,9 @@ function MissionPlay({
       <BottomSheet open={sheet === "skema"} onClose={closeSheet} title="Skema">
         <div className="flex flex-col gap-4">
           <p className="text-[15px] text-ink-soft">
-            Tabel dan kolom yang bisa dipakai di kasus ini.
+            {redis
+              ? "Kunci yang tersimpan di kasus ini, dengan jenis dan sisa masa berlakunya."
+              : "Tabel dan kolom yang bisa dipakai di kasus ini."}
           </p>
           {tables.map((table) => (
             <div

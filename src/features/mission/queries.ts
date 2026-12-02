@@ -6,12 +6,13 @@ import type { CaseQuestion } from "@/features/course/schemas";
 import { profile } from "@/features/profile/schema";
 import { db } from "@/server/db";
 import { answerKeywords } from "./keywords";
+import { redisKeywords } from "./redis-judge";
 import { readHeartsDetail } from "./progression";
 import { missionAttempt, missionHint } from "./schema";
 import type { startInput } from "./schemas";
 
 // Soal yang dikirim ke klien tanpa kunci jawaban, pilihan benar, pembahasan, dan petunjuk (SDD 3.6).
-function toPublicQuestion(question: CaseQuestion) {
+function toPublicQuestion(question: CaseQuestion, course: string) {
   switch (question.type) {
     case "write":
       return {
@@ -19,7 +20,10 @@ function toPublicQuestion(question: CaseQuestion) {
         prompt: question.prompt,
         boleh: question.boleh,
         wajib: question.wajib,
-        kataKunci: answerKeywords(question.answer),
+        kataKunci:
+          course === "redis"
+            ? redisKeywords(question.answer)
+            : answerKeywords(question.answer),
       };
     case "pilih":
       return {
@@ -95,7 +99,9 @@ export async function startMission(
   const rawQuestions = bundle.body.questions.filter(
     (question) => question.node === nodeKey,
   );
-  const questions = rawQuestions.map(toPublicQuestion);
+  const questions = rawQuestions.map((question) =>
+    toPublicQuestion(question, bundle.body?.course ?? courseId),
+  );
 
   const [active] = await db
     .select({
