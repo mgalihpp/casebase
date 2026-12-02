@@ -18,7 +18,7 @@ casebase/
     08-sandi-di-pesan-rahasia.json
     09-arsip-dari-nol.json
     10-dalang-di-balik-layar.json
-  pg/                        Kursus PostgreSQL bersama Kura
+  pg/                        Kursus PostgreSQL bersama Pogi
     01-lukisan-yang-tertukar.json
   lite/                      Kursus SQLite bersama Lumi
     01-ponsel-di-halte.json

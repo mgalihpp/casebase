@@ -2,7 +2,7 @@
   "course": "pg",
   "number": "01",
   "title": "Lukisan yang Tertukar",
-  "story": "Pagi 10 Mei, satpam Museum Bahari Nusantara melihat cat lukisan Senja di Pelabuhan masih basah. Lukisan termahal museum itu ternyata palsu. Kura, penjaga arsip museum, menyimpan semua catatan di database PostgreSQL. Cari tahu siapa yang menukarnya.",
+  "story": "Pagi 10 Mei, satpam Museum Bahari Nusantara melihat cat lukisan Senja di Pelabuhan masih basah. Lukisan termahal museum itu ternyata palsu. Pogi, penjaga arsip museum, menyimpan semua catatan di database PostgreSQL. Cari tahu siapa yang menukarnya.",
   "tersangka": [
     "Dimas Pratama, restorator shift malam",
     "Joko Susilo, satpam shift malam",
@@ -18,7 +18,7 @@
       "title": "Buka arsip Ruang Timur",
       "topic": "SELECT, WHERE, dan ||",
       "bukti": "Label lukisan di Ruang Timur",
-      "cerita": "Lukisan palsu itu tergantung di Ruang Timur. Kura mau mencocokkan label di dinding dengan arsip.",
+      "cerita": "Lukisan palsu itu tergantung di Ruang Timur. Pogi mau mencocokkan label di dinding dengan arsip.",
       "pelajaran": "SELECT memilih kolom dan WHERE menyaring baris. Di PostgreSQL, teks dalam kutip peka huruf besar kecil, jadi 'ruang timur' tidak sama dengan 'Ruang Timur'. Dua teks digabung dengan ||.",
       "contoh": {
         "bagian": [
@@ -106,7 +106,7 @@
       "title": "Rekap jam malam",
       "topic": "COUNT(*) FILTER dan string_agg",
       "bukti": "Rekap akses malam tiap petugas",
-      "cerita": "Kura mau tahu siapa yang paling sering keluar masuk ruang pameran, dan berapa kali di antaranya terjadi malam itu.",
+      "cerita": "Pogi mau tahu siapa yang paling sering keluar masuk ruang pameran, dan berapa kali di antaranya terjadi malam itu.",
       "pelajaran": "FILTER (WHERE ...) di belakang fungsi agregat hanya menghitung baris yang lolos syarat, jadi satu query bisa menghitung dua hal sekaligus. string_agg menggabungkan banyak baris jadi satu teks. Keduanya fitur PostgreSQL.",
       "contoh": {
         "bagian": [
