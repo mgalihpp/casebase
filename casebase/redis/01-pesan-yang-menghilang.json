@@ -1,0 +1,498 @@
+{
+  "course": "redis",
+  "number": "01",
+  "title": "Pesan yang Menghilang",
+  "story": "Aplikasi obrolan Kabar Kilat milik PT Kilat Ekspres menyimpan pesan di Redis. Seorang pelapor anonim mengirim enam laporan tentang paket yang raib dari gudang, tetapi auditor hanya menemukan sebagian. Laporan-laporan itu menghilang sebelum sempat dibaca. Kamu dipanggil untuk mencari tahu siapa yang membuatnya lenyap.",
+  "tersangka": [
+    "Dodi Prasetyo, admin server, memegang akun admin",
+    "Sari Lestari, kepala gudang, kadang meminjam akun admin",
+    "Wulan Anggraini, staf IT magang"
+  ],
+  "kesimpulan": "Pelakunya Dodi Prasetyo. Log mencatat akunnya enam kali mengubah masa berlaku laporan, jauh di atas Sari (1) dan Wulan (2). Laporan yang dipendekkan semuanya menyangkut gudang, dan laporan 5 menyebut akun admin yang sedang aktif atas nama dodi.",
+  "seed": "SET pelapor:jumlah 6\nSET admin:aktif \"dodi\"\nSET laporan:1 \"Paket elektronik hilang dari rak C setiap Jumat malam\"\nSET laporan:3 \"Pintu samping gudang terbuka pukul 23.00 tanpa catatan\"\nEXPIRE laporan:3 45\nSET laporan:5 \"Ada yang memendekkan masa berlaku laporan lewat akun admin\"\nEXPIRE laporan:5 30\nSET laporan:6 \"Truk tanpa nomor lambung parkir di belakang gudang\"\nEXPIRE laporan:6 86400\nSET log:ubah:dodi 6\nSET log:ubah:sari 1\nSET log:ubah:wulan 2",
+  "nodes": [
+    {
+      "key": "n1",
+      "type": "mission",
+      "title": "Baca laporan pertama",
+      "topic": "GET dan SET",
+      "bukti": "Isi laporan pertama pelapor",
+      "cerita": "Sebelum menuduh siapa pun, kita baca dulu laporan pelapor yang masih tersimpan.",
+      "pelajaran": "Redis menyimpan data sebagai pasangan kunci dan nilai. SET kunci nilai menyimpan nilai, GET kunci membacanya. Nilai yang berisi spasi ditulis di dalam tanda kutip.",
+      "contoh": {
+        "bagian": [
+          {
+            "kode": "GET",
+            "arti": "Perintah untuk membaca nilai sebuah kunci."
+          },
+          {
+            "kode": "pelapor:jumlah",
+            "arti": "Nama kunci yang ingin dibaca. Titik dua hanya pemisah nama, bukan aturan Redis."
+          }
+        ],
+        "hasil": {
+          "columns": [
+            "perintah",
+            "hasil"
+          ],
+          "rows": [
+            [
+              "GET pelapor:jumlah",
+              "\"6\""
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "key": "n2",
+      "type": "mission",
+      "title": "Laporan yang hilang",
+      "topic": "KEYS dan EXISTS",
+      "bukti": "Daftar laporan yang masih tersisa",
+      "cerita": "Pelapor mengirim enam laporan, tetapi auditor tidak menemukan semuanya. Kita cek laporan mana yang masih ada.",
+      "pelajaran": "KEYS pola menampilkan semua kunci yang cocok dengan pola. Tanda * berarti teks apa saja. EXISTS kunci menjawab 1 jika kunci ada dan 0 jika tidak ada.",
+      "contoh": {
+        "bagian": [
+          {
+            "kode": "KEYS",
+            "arti": "Perintah untuk mencari kunci berdasarkan pola."
+          },
+          {
+            "kode": "log:*",
+            "arti": "Pola: semua kunci yang diawali log: lalu diikuti teks apa saja."
+          }
+        ],
+        "hasil": {
+          "columns": [
+            "perintah",
+            "hasil"
+          ],
+          "rows": [
+            [
+              "KEYS log:*",
+              "1) \"log:ubah:dodi\""
+            ],
+            [
+              "",
+              "2) \"log:ubah:sari\""
+            ],
+            [
+              "",
+              "3) \"log:ubah:wulan\""
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "key": "n3",
+      "type": "mission",
+      "title": "Masa berlaku yang dipendekkan",
+      "topic": "EXPIRE dan TTL",
+      "bukti": "Sisa waktu tiap laporan",
+      "cerita": "Laporan 2 dan 4 sudah lenyap, dan yang lain bisa menyusul. Kita cek berapa lama lagi tiap laporan bertahan, lalu selamatkan yang paling terancam.",
+      "pelajaran": "EXPIRE kunci detik memberi masa berlaku. Setelah waktunya habis, kunci terhapus sendiri. TTL kunci menampilkan sisa detiknya: -1 berarti tidak punya masa berlaku, -2 berarti kunci tidak ada.",
+      "contoh": {
+        "bagian": [
+          {
+            "kode": "TTL",
+            "arti": "Perintah untuk melihat sisa masa berlaku dalam detik."
+          },
+          {
+            "kode": "laporan:6",
+            "arti": "Kunci yang ingin dicek."
+          }
+        ],
+        "hasil": {
+          "columns": [
+            "perintah",
+            "hasil"
+          ],
+          "rows": [
+            [
+              "TTL laporan:6",
+              "(integer) 86400"
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "key": "n4",
+      "type": "chest",
+      "coins": 5
+    },
+    {
+      "key": "n5",
+      "type": "mission",
+      "title": "Hitung jejak pengubah",
+      "topic": "INCR",
+      "bukti": "Hitungan perubahan masa berlaku per akun",
+      "cerita": "Sistem mencatat berapa kali tiap akun mengubah masa berlaku laporan. Malam ini kamu memergoki satu perubahan lagi, dan catatannya harus ditambah.",
+      "pelajaran": "INCR kunci menambah angka di kunci itu sebanyak 1 dan menjawab nilai barunya. Jika kuncinya belum ada, Redis mulai dari 0. INCRBY kunci n menambah sebanyak n, dan DECR mengurangi 1.",
+      "contoh": {
+        "bagian": [
+          {
+            "kode": "INCRBY",
+            "arti": "Perintah untuk menambah angka sebanyak nilai yang ditulis."
+          },
+          {
+            "kode": "pelapor:jumlah",
+            "arti": "Kunci berisi angka yang ingin ditambah."
+          },
+          {
+            "kode": "2",
+            "arti": "Besar penambahannya."
+          }
+        ],
+        "hasil": {
+          "columns": [
+            "perintah",
+            "hasil"
+          ],
+          "rows": [
+            [
+              "INCRBY pelapor:jumlah 2",
+              "(integer) 8"
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "key": "n6",
+      "type": "boss",
+      "title": "Interogasi",
+      "bukti": "Hitungan perubahan ketiga tersangka",
+      "cerita": "Ketiga tersangka mengaku tidak pernah menyentuh masa berlaku laporan. Bandingkan catatan mereka sekaligus.",
+      "pelajaran": "MGET kunci1 kunci2 dan seterusnya membaca beberapa kunci dalam satu perintah. Jawabannya berurutan sesuai urutan kunci yang kamu tulis."
+    }
+  ],
+  "questions": [
+    {
+      "node": "n1",
+      "type": "pilih",
+      "prompt": "Perintah apa yang membaca nilai sebuah kunci?",
+      "options": [
+        "GET",
+        "SET",
+        "DEL",
+        "KEYS"
+      ],
+      "answerIndex": 0,
+      "hints": [
+        "Perintah ini tidak mengubah apa pun, hanya membaca.",
+        "Lawannya adalah perintah untuk menyimpan.",
+        "Artinya ambil dalam bahasa Inggris."
+      ],
+      "explanation": "GET membaca nilai sebuah kunci. SET menyimpan nilai, DEL menghapus kunci, dan KEYS mencari nama kunci."
+    },
+    {
+      "node": "n1",
+      "type": "susun",
+      "prompt": "Susun perintah untuk menyimpan nilai \"aman\" ke kunci status:gudang.",
+      "pieces": [
+        "\"aman\"",
+        "SET",
+        "status:gudang"
+      ],
+      "answer": [
+        "SET",
+        "status:gudang",
+        "\"aman\""
+      ],
+      "hints": [
+        "Perintah selalu ditulis paling depan.",
+        "Setelah perintah, tulis nama kuncinya.",
+        "Nilainya ditulis paling akhir."
+      ],
+      "explanation": "Urutannya SET status:gudang \"aman\": perintah dulu, lalu kunci, lalu nilai."
+    },
+    {
+      "node": "n1",
+      "type": "write",
+      "prompt": "Baca isi laporan:1.",
+      "boleh": [
+        "GET"
+      ],
+      "wajib": [
+        "GET"
+      ],
+      "aturanKolom": "tepat",
+      "answer": "GET laporan:1",
+      "pemeriksa": null,
+      "hints": [
+        "Kamu hanya ingin membaca, jadi pakai GET.",
+        "Tulis nama kuncinya setelah GET.",
+        "GET ___"
+      ],
+      "explanation": "GET laporan:1 menampilkan isi laporan pertama tanpa mengubahnya."
+    },
+    {
+      "node": "n2",
+      "type": "pilih",
+      "prompt": "Pola mana yang cocok dengan semua kunci laporan:1 sampai laporan:6?",
+      "options": [
+        "laporan:*",
+        "*:laporan",
+        "laporan",
+        "laporan:?:?"
+      ],
+      "answerIndex": 0,
+      "hints": [
+        "Semua kuncinya diawali kata yang sama.",
+        "Bagian setelah titik dua berbeda-beda.",
+        "Tanda * mewakili teks apa saja."
+      ],
+      "explanation": "laporan:* cocok dengan kunci apa pun yang diawali laporan:. Pola laporan tanpa * hanya cocok dengan kunci bernama persis laporan."
+    },
+    {
+      "node": "n2",
+      "type": "tebak",
+      "prompt": "Ketuk kunci yang cocok dengan pola laporan:*",
+      "columns": [
+        "kunci"
+      ],
+      "rows": [
+        [
+          "laporan:1"
+        ],
+        [
+          "log:ubah:dodi"
+        ],
+        [
+          "laporan:5"
+        ],
+        [
+          "pelapor:jumlah"
+        ],
+        [
+          "laporan:6"
+        ]
+      ],
+      "answer": [
+        0,
+        2,
+        4
+      ],
+      "hints": [
+        "Lihat awal tiap nama kunci.",
+        "Kuncinya harus diawali laporan: persis.",
+        "pelapor:jumlah diawali kata lain."
+      ],
+      "explanation": "Hanya laporan:1, laporan:5, dan laporan:6 yang diawali laporan:. Kunci lain punya awalan berbeda."
+    },
+    {
+      "node": "n2",
+      "type": "lengkapi",
+      "prompt": "Lengkapi perintah untuk mengecek apakah laporan:2 masih ada.",
+      "template": "___ laporan:2",
+      "bank": [
+        "EXISTS",
+        "GET",
+        "TTL",
+        "INCR"
+      ],
+      "answer": [
+        0
+      ],
+      "hints": [
+        "Kamu hanya ingin tahu ada atau tidak.",
+        "Jawabannya 1 jika ada dan 0 jika tidak.",
+        "Artinya ada dalam bahasa Inggris."
+      ],
+      "explanation": "EXISTS laporan:2 menjawab 0 karena laporan itu sudah hilang. GET juga bisa dipakai membaca, tetapi jawabannya isi pesan, bukan ada atau tidak."
+    },
+    {
+      "node": "n2",
+      "type": "write",
+      "prompt": "Tampilkan semua kunci laporan yang masih tersimpan.",
+      "boleh": [
+        "KEYS"
+      ],
+      "wajib": [
+        "KEYS"
+      ],
+      "aturanKolom": "tepat",
+      "answer": "KEYS laporan:*",
+      "pemeriksa": null,
+      "hints": [
+        "Cari kunci berdasarkan pola.",
+        "Semua kunci laporan diawali laporan:.",
+        "KEYS ___*"
+      ],
+      "explanation": "KEYS laporan:* hanya menemukan laporan 1, 3, 5, dan 6. Laporan 2 dan 4 sudah hilang."
+    },
+    {
+      "node": "n3",
+      "type": "pilih",
+      "prompt": "TTL sebuah kunci menjawab -2. Apa artinya?",
+      "options": [
+        "Kuncinya tidak ada",
+        "Kuncinya tidak punya masa berlaku",
+        "Sisa waktunya 2 detik",
+        "Kuncinya rusak"
+      ],
+      "answerIndex": 0,
+      "hints": [
+        "Angka negatif bukan sisa waktu.",
+        "-1 dan -2 punya arti yang berbeda.",
+        "-1 berarti tanpa masa berlaku."
+      ],
+      "explanation": "-2 berarti kuncinya tidak ada, misalnya karena sudah kedaluwarsa. -1 berarti kunci ada tetapi tidak punya masa berlaku."
+    },
+    {
+      "node": "n3",
+      "type": "pasang",
+      "prompt": "Pasangkan perintah dengan jawabannya.",
+      "kiri": [
+        "TTL laporan:1",
+        "TTL laporan:2",
+        "TTL laporan:6"
+      ],
+      "kanan": [
+        "(integer) 86400",
+        "(integer) -1",
+        "(integer) -2"
+      ],
+      "answer": [
+        1,
+        2,
+        0
+      ],
+      "hints": [
+        "laporan:1 disimpan tanpa EXPIRE.",
+        "laporan:2 sudah hilang.",
+        "laporan:6 diberi masa berlaku sehari penuh."
+      ],
+      "explanation": "laporan:1 tidak punya masa berlaku (-1), laporan:2 tidak ada (-2), dan laporan:6 masih 86400 detik."
+    },
+    {
+      "node": "n3",
+      "type": "salah",
+      "prompt": "Perintah ini ingin memberi laporan:3 masa berlaku satu jam. Ketuk bagian yang keliru.",
+      "tokens": [
+        "EXPIRE",
+        "laporan:3",
+        "1jam"
+      ],
+      "wrongIndex": 2,
+      "options": [
+        "3600",
+        "60",
+        "1"
+      ],
+      "fixIndex": 0,
+      "hints": [
+        "EXPIRE memakai satuan detik.",
+        "Satu jam sama dengan 60 menit.",
+        "60 x 60 detik."
+      ],
+      "explanation": "EXPIRE hanya menerima angka detik. Satu jam adalah 3600 detik."
+    },
+    {
+      "node": "n3",
+      "type": "write",
+      "prompt": "laporan:5 tinggal 30 detik. Selamatkan dengan mengubah masa berlakunya menjadi 86400 detik.",
+      "boleh": [
+        "EXPIRE",
+        "TTL"
+      ],
+      "wajib": [
+        "EXPIRE"
+      ],
+      "aturanKolom": "tepat",
+      "answer": "EXPIRE laporan:5 86400",
+      "pemeriksa": "TTL laporan:5",
+      "hints": [
+        "Masa berlaku diatur dengan EXPIRE.",
+        "Tulis kunci lalu jumlah detiknya.",
+        "EXPIRE laporan:5 ___"
+      ],
+      "explanation": "EXPIRE laporan:5 86400 mengganti sisa 30 detik menjadi sehari penuh, sehingga laporan itu sempat dibaca auditor."
+    },
+    {
+      "node": "n5",
+      "type": "pilih",
+      "prompt": "Nilai log:ubah:sari adalah 1. Apa jawaban INCR log:ubah:sari?",
+      "options": [
+        "(integer) 2",
+        "(integer) 1",
+        "OK",
+        "\"11\""
+      ],
+      "answerIndex": 0,
+      "hints": [
+        "INCR menambah, bukan menempelkan teks.",
+        "Penambahannya sebanyak 1.",
+        "INCR menjawab nilai barunya."
+      ],
+      "explanation": "INCR menambah 1 lalu menjawab nilai barunya, jadi 1 menjadi 2. Jawabannya bukan OK karena INCR mengembalikan angka."
+    },
+    {
+      "node": "n5",
+      "type": "lengkapi",
+      "prompt": "Lengkapi perintah untuk menambah log:ubah:wulan sebanyak 3.",
+      "template": "___ log:ubah:wulan ___",
+      "bank": [
+        "INCRBY",
+        "INCR",
+        "DECR",
+        "3",
+        "1"
+      ],
+      "answer": [
+        0,
+        3
+      ],
+      "hints": [
+        "INCR hanya menambah 1.",
+        "Perintah yang menerima besar penambahan namanya diakhiri BY.",
+        "Angka penambahnya ditulis paling akhir."
+      ],
+      "explanation": "INCRBY log:ubah:wulan 3 menambah tiga sekaligus. INCR selalu menambah satu."
+    },
+    {
+      "node": "n5",
+      "type": "write",
+      "prompt": "Kamu memergoki akun dodi mengubah masa berlaku sekali lagi. Tambah hitungan log:ubah:dodi satu kali.",
+      "boleh": [
+        "INCR",
+        "GET"
+      ],
+      "wajib": [
+        "INCR"
+      ],
+      "aturanKolom": "tepat",
+      "answer": "INCR log:ubah:dodi",
+      "pemeriksa": "GET log:ubah:dodi",
+      "hints": [
+        "Menambah satu cukup dengan satu perintah.",
+        "Perintahnya INCR.",
+        "INCR log:ubah:___"
+      ],
+      "explanation": "INCR log:ubah:dodi menaikkan hitungan dari 6 menjadi 7."
+    },
+    {
+      "node": "n6",
+      "type": "write",
+      "prompt": "Tampilkan hitungan log:ubah untuk dodi, sari, dan wulan dalam satu perintah, berurutan seperti itu.",
+      "boleh": [
+        "MGET"
+      ],
+      "wajib": [
+        "MGET"
+      ],
+      "aturanKolom": "tepat",
+      "answer": "MGET log:ubah:dodi log:ubah:sari log:ubah:wulan",
+      "pemeriksa": null,
+      "hints": [
+        "Ada perintah GET untuk banyak kunci sekaligus.",
+        "Huruf M di depannya berarti multi.",
+        "MGET log:ubah:dodi ___ ___"
+      ],
+      "explanation": "MGET membaca ketiga hitungan sekaligus: dodi 6, sari 1, wulan 2. Akun dodi paling sering mengubah masa berlaku laporan."
+    }
+  ]
+}

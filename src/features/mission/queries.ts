@@ -5,8 +5,7 @@ import { loadCaseBundle, statusOf } from "@/features/course/queries";
 import type { CaseQuestion } from "@/features/course/schemas";
 import { profile } from "@/features/profile/schema";
 import { db } from "@/server/db";
-import { answerKeywords } from "./keywords";
-import { mongoKeywords } from "./mongo-judge";
+import { engineFor } from "./engines";
 import { readHeartsDetail } from "./progression";
 import { missionAttempt, missionHint } from "./schema";
 import type { startInput } from "./schemas";
@@ -20,10 +19,7 @@ function toPublicQuestion(question: CaseQuestion, course: string) {
         prompt: question.prompt,
         boleh: question.boleh,
         wajib: question.wajib,
-        kataKunci:
-          course === "mongo"
-            ? mongoKeywords(question.answer)
-            : answerKeywords(question.answer),
+        kataKunci: engineFor(course).keywords(question.answer),
       };
     case "pilih":
       return {
@@ -99,8 +95,8 @@ export async function startMission(
   const rawQuestions = bundle.body.questions.filter(
     (question) => question.node === nodeKey,
   );
-  const questions = rawQuestions.map((q) =>
-    toPublicQuestion(q, bundle.body.course),
+  const questions = rawQuestions.map((question) =>
+    toPublicQuestion(question, bundle.body?.course ?? courseId),
   );
 
   const [active] = await db

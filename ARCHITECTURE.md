@@ -48,8 +48,8 @@ SQL Quest berjalan sebagai satu aplikasi Next.js yang di-deploy ke Vercel, denga
 ```
 Browser (PWA)
   ├─ UI Next.js (React 19, Tailwind)
-  ├─ Mesin query lokal: sql.js (SQL Dasar), PGlite (PostgreSQL), evaluator mongosh sendiri (NoSQL)
-  │    └─ dijalankan di Web Worker, jawaban disimpan di IndexedDB saat offline
+  ├─ Mesin query lokal: sql.js (SQL Dasar), PGlite (PostgreSQL), evaluator mongosh dan peniru Redis buatan sendiri
+  │    └─ sql.js dan PGlite jalan di Web Worker. Evaluator mongosh dan peniru Redis kecil, jalan di thread utama dengan batas ukuran. Jawaban disimpan di IndexedDB saat offline
   └─ tRPC client (TanStack Query)
         │  HTTPS /api/trpc
         ▼
