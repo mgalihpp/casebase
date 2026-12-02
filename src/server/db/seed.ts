@@ -19,6 +19,7 @@ const CASE_FILES = [
   "sql/09-arsip-dari-nol.json",
   "sql/10-dalang-di-balik-layar.json",
   "redis/01-pesan-yang-menghilang.json",
+  "lite/01-ponsel-di-halte.json",
 ];
 
 async function main() {

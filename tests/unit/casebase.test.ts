@@ -5,7 +5,14 @@ import { describe, expect, it } from "vitest";
 import { caseBodySchema } from "@/features/course/schemas";
 import { exampleQuery, fillTemplate } from "@/features/mission/fill";
 
-const dir = join(process.cwd(), "casebase", "sql");
+const root = join(process.cwd(), "casebase");
+// Satu folder per kursus. Kursus dengan mesin sendiri punya tes kasusnya sendiri.
+const OWN_ENGINE = ["redis", "mongo"];
+const files = readdirSync(root, { withFileTypes: true })
+  .filter((entry) => entry.isDirectory() && !OWN_ENGINE.includes(entry.name))
+  .flatMap((entry) =>
+    readdirSync(join(root, entry.name)).map((file) => join(entry.name, file)),
+  );
 const SQL = await initSqlJs();
 const tokens = (query: string) =>
   query.toLowerCase().match(/[a-z_0-9.]+|'[^']*'|[^\s\w;]/g) ?? [];
@@ -69,10 +76,10 @@ function runOnSeed(seed: string, query: string) {
 }
 
 describe("casebase", () => {
-  for (const file of readdirSync(dir)) {
+  for (const file of files) {
     it(`${file}: skema valid dan kunci jawaban menghasilkan baris`, () => {
       const body = caseBodySchema.parse(
-        JSON.parse(readFileSync(join(dir, file), "utf8")),
+        JSON.parse(readFileSync(join(root, file), "utf8")),
       );
       expect(body.kesimpulan, "belum punya kesimpulan").toBeTruthy();
       for (const node of body.nodes) {
