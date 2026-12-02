@@ -158,6 +158,7 @@ Saat fitur `mission` dibuat, `src/server/routers/_app.ts` cukup menambah satu ba
 
 Variabel lingkungan ada di `.env.example`:
 
-- `DATABASE_URL`: koneksi PostgreSQL
+- `DATABASE_URL`: koneksi PostgreSQL (Supabase lewat Transaction pooler, karena Vercel serverless membuka banyak koneksi singkat)
+- `DIRECT_URL`: opsional, koneksi untuk migrasi drizzle-kit; pooler transaksi tidak cocok untuk DDL
 - `BETTER_AUTH_URL`, `BETTER_AUTH_SECRET`
 - `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`
