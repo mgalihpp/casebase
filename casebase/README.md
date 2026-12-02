@@ -18,6 +18,8 @@ casebase/
     08-sandi-di-pesan-rahasia.json
     09-arsip-dari-nol.json
     10-dalang-di-balik-layar.json
+  lite/                      Kursus SQLite bersama Lumi
+    01-ponsel-di-halte.json
 ```
 
 ## Format

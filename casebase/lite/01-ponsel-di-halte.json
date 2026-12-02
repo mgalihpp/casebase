@@ -1,0 +1,372 @@
+{
+  "course": "lite",
+  "number": "01",
+  "title": "Ponsel di Halte",
+  "story": "Malam 21 Oktober, toko emas Kilau Mas dibobol lewat pintu belakang. Di halte depan toko, polisi menemukan ponsel yang tertinggal milik Rendi, seorang kurir. Tim forensik menyalin satu berkas dari aplikasi chat-nya, obrolan.db. Seluruh obrolan tersimpan di file SQLite itu, dan tugasmu membacanya bersama Lumi.",
+  "tersangka": [
+    "Bang Jo, paling sering berkirim pesan dengan Rendi hari itu",
+    "Sinta, rekan Rendi di kantor kurir, sempat menyebut brankas toko",
+    "Wawan, teman futsal Rendi, mengirim pesan malam itu"
+  ],
+  "kesimpulan": "Dalangnya Bang Jo. Sore itu ia menanyakan jam pulang satpam Kilau Mas, pukul 21.30 mengingatkan Rendi soal kunci cadangan brankas, lalu pukul 23.20 mengabari bahwa pintu belakang sudah dibuka. Rendi menunggu di halte depan toko sampai ponselnya tertinggal di sana. Sinta hanya meneruskan kabar dari satpam, dan Wawan cuma menanyakan futsal.",
+  "seed": "CREATE TABLE kontak (id INTEGER PRIMARY KEY, nama TEXT, nomor TEXT); CREATE TABLE pesan (id INTEGER PRIMARY KEY, kontak TEXT, arah TEXT, isi TEXT, waktu INTEGER); INSERT INTO kontak VALUES (1,'Ibu','0812-1100-0001'), (2,'Sinta','0812-1100-0002'), (3,'Bang Jo','0812-1100-0003'), (4,'Wawan','0812-1100-0004'), (5,'Toko Kilau Mas','0812-1100-0005'); INSERT INTO pesan VALUES (1,'Ibu','masuk','Jangan lupa makan ya, Nak',1792559100), (2,'Ibu','keluar','Iya Bu, nanti malam pulang telat',1792560000), (3,'Sinta','masuk','Paket untuk Kilau Mas sudah diantar?',1792572000), (4,'Sinta','keluar','Sudah, diterima satpam',1792572720), (5,'Sinta','masuk','Brankas toko baru diganti, kata satpam',1792573320), (6,'Bang Jo','masuk','Satpam Kilau Mas pulang jam berapa?',1792584600), (7,'Bang Jo','keluar','Jam sepuluh malam',1792584840), (8,'Bang Jo','masuk','Jangan lupa kunci cadangan brankas',1792593000), (9,'Wawan','masuk','Bro, futsal besok jadi?',1792595700), (10,'Bang Jo','keluar','Aku di halte depan toko',1792597800), (11,'Bang Jo','masuk','Pintu belakang sudah kubuka',1792599600), (12,'Ibu','masuk','Sudah sampai rumah?',1792600800), (13,'Sinta','masuk','Rendi, kamu di mana? Toko ramai polisi',1792629000), (14,'Wawan','keluar','Jadi, jam empat sore',1792631400);",
+  "nodes": [
+    {
+      "key": "n1",
+      "type": "mission",
+      "title": "Buka obrolan.db",
+      "topic": "sqlite_master dan PRAGMA",
+      "bukti": "Daftar tabel di berkas obrolan.db",
+      "cerita": "Semua isi aplikasi chat itu ada di satu file. Sebelum membaca pesan, kita cari tahu dulu tabel apa saja yang ada di dalamnya.",
+      "pelajaran": "SQLite menyimpan seluruh database dalam satu file. SELECT kolom FROM tabel membaca isi tabel. Daftar tabel tersimpan di tabel bawaan sqlite_master, dan PRAGMA table_info(nama_tabel) menampilkan kolom sebuah tabel.",
+      "contoh": {
+        "bagian": [
+          {
+            "kode": "SELECT",
+            "arti": "Memulai query untuk mengambil data."
+          },
+          {
+            "kode": "nama, nomor",
+            "arti": "Kolom yang ingin ditampilkan, dipisah dengan koma."
+          },
+          {
+            "kode": "FROM kontak",
+            "arti": "Data diambil dari tabel kontak di ponsel Rendi."
+          }
+        ],
+        "hasil": {
+          "columns": ["nama", "nomor"],
+          "rows": [
+            ["Ibu", "0812-1100-0001"],
+            ["Sinta", "0812-1100-0002"],
+            ["Bang Jo", "0812-1100-0003"],
+            ["Wawan", "0812-1100-0004"],
+            ["Toko Kilau Mas", "0812-1100-0005"]
+          ]
+        }
+      }
+    },
+    {
+      "key": "n2",
+      "type": "mission",
+      "title": "Cari kata brankas",
+      "topic": "WHERE, LIKE, dan GLOB",
+      "bukti": "Pesan yang menyebut brankas",
+      "cerita": "Ada empat belas pesan di ponsel itu. Kita cari yang menyebut brankas, ditulis dengan huruf besar maupun kecil.",
+      "pelajaran": "WHERE menyaring baris. LIKE mencari pola dengan % sebagai pengganti teks apa saja, dan di SQLite LIKE tidak membedakan huruf besar dan kecil. GLOB memakai * sebagai pengganti teks dan membedakan huruf besar dan kecil.",
+      "contoh": {
+        "bagian": [
+          {
+            "kode": "SELECT kontak, isi",
+            "arti": "Menampilkan pengirim dan isi pesan."
+          },
+          {
+            "kode": "FROM pesan",
+            "arti": "Data diambil dari tabel pesan."
+          },
+          {
+            "kode": "WHERE arah = 'keluar'",
+            "arti": "Hanya pesan yang dikirim Rendi sendiri yang ikut tampil."
+          }
+        ],
+        "hasil": {
+          "columns": ["kontak", "isi"],
+          "rows": [
+            ["Ibu", "Iya Bu, nanti malam pulang telat"],
+            ["Sinta", "Sudah, diterima satpam"],
+            ["Bang Jo", "Jam sepuluh malam"],
+            ["Bang Jo", "Aku di halte depan toko"],
+            ["Wawan", "Jadi, jam empat sore"]
+          ]
+        }
+      }
+    },
+    {
+      "key": "n3",
+      "type": "mission",
+      "title": "Jam di balik angka",
+      "topic": "datetime dan ORDER BY",
+      "bukti": "Jam pesan dari Bang Jo",
+      "cerita": "Kolom waktu hanya berisi angka panjang. Aplikasi chat menyimpan waktu sebagai detik sejak 1 Januari 1970. Kita ubah jadi jam yang bisa dibaca.",
+      "pelajaran": "SQLite tidak punya tipe tanggal khusus. datetime(waktu, 'unixepoch') mengubah detik sejak 1970 menjadi tanggal dan jam UTC, dan modifier '+7 hours' menggesernya ke WIB. ORDER BY mengurutkan hasil.",
+      "contoh": {
+        "bagian": [
+          {
+            "kode": "SELECT id,",
+            "arti": "Menampilkan nomor pesan."
+          },
+          {
+            "kode": "datetime(waktu, 'unixepoch') AS utc",
+            "arti": "Mengubah angka waktu menjadi tanggal dan jam UTC, lalu menamai kolomnya utc."
+          },
+          {
+            "kode": "FROM pesan",
+            "arti": "Data diambil dari tabel pesan."
+          },
+          {
+            "kode": "WHERE kontak = 'Ibu'",
+            "arti": "Hanya pesan dengan Ibu."
+          }
+        ],
+        "hasil": {
+          "columns": ["id", "utc"],
+          "rows": [
+            [1, "2026-10-21 05:05:00"],
+            [2, "2026-10-21 05:20:00"],
+            [12, "2026-10-21 16:40:00"]
+          ]
+        }
+      }
+    },
+    {
+      "key": "n4",
+      "type": "chest",
+      "coins": 5
+    },
+    {
+      "key": "n5",
+      "type": "mission",
+      "title": "Siapa paling sering",
+      "topic": "GROUP BY dan COUNT",
+      "bukti": "Rekap jumlah pesan per kontak",
+      "cerita": "Orang yang paling sering berkirim pesan dengan Rendi hari itu patut dicurigai. Kita hitung pesannya per kontak.",
+      "pelajaran": "GROUP BY mengelompokkan baris yang nilainya sama, lalu COUNT(*) menghitung banyaknya baris di tiap kelompok. AS memberi nama pada kolom hasilnya.",
+      "contoh": {
+        "bagian": [
+          {
+            "kode": "SELECT kontak,",
+            "arti": "Menampilkan nama kontak untuk tiap kelompok."
+          },
+          {
+            "kode": "COUNT(*) AS masuk",
+            "arti": "Menghitung banyaknya pesan di tiap kelompok, hasilnya diberi nama masuk."
+          },
+          {
+            "kode": "FROM pesan",
+            "arti": "Data diambil dari tabel pesan."
+          },
+          {
+            "kode": "WHERE arah = 'masuk'",
+            "arti": "Hanya pesan yang diterima Rendi yang dihitung."
+          },
+          {
+            "kode": "GROUP BY kontak",
+            "arti": "Pesan dengan kontak yang sama digabung jadi satu kelompok."
+          }
+        ],
+        "hasil": {
+          "columns": ["kontak", "masuk"],
+          "rows": [["Bang Jo", 3], ["Ibu", 2], ["Sinta", 3], ["Wawan", 1]]
+        }
+      }
+    },
+    {
+      "key": "n6",
+      "type": "boss",
+      "title": "Interogasi",
+      "bukti": "Obrolan di jam pembobolan",
+      "cerita": "Saatnya menghadapi tersangka. Buktikan siapa yang berkali-kali berkirim pesan dengan Rendi antara pukul 22.00 dan tengah malam.",
+      "pelajaran": "Teks hasil datetime berbentuk 'YYYY-MM-DD HH:MM:SS', jadi bisa dibandingkan dengan >= dan <. HAVING menyaring hasil setelah dikelompokkan, misalnya HAVING COUNT(*) > 1."
+    }
+  ],
+  "questions": [
+    {
+      "node": "n1",
+      "type": "pilih",
+      "prompt": "Di tabel bawaan apa SQLite mencatat daftar tabel dalam satu file database?",
+      "options": ["sqlite_master", "information_schema", "kontak", "pesan"],
+      "answerIndex": 0,
+      "hints": [
+        "Tabel ini dibuat sendiri oleh SQLite, bukan oleh aplikasi chat.",
+        "Namanya diawali kata sqlite.",
+        "Bagian kedua namanya berarti induk atau utama."
+      ],
+      "explanation": "sqlite_master adalah tabel bawaan yang mencatat semua tabel di file. information_schema dipakai MySQL dan PostgreSQL, sedangkan kontak dan pesan adalah tabel milik aplikasi."
+    },
+    {
+      "node": "n1",
+      "type": "lengkapi",
+      "prompt": "Lengkapi perintah untuk melihat daftar kolom tabel pesan.",
+      "template": "PRAGMA ___(pesan)",
+      "bank": ["table_info", "index_list", "foreign_key_list"],
+      "answer": [0],
+      "hints": [
+        "PRAGMA adalah perintah khas SQLite untuk melihat isi dalam database.",
+        "Yang dicari adalah informasi tentang tabel.",
+        "Namanya gabungan kata table dan info."
+      ],
+      "explanation": "PRAGMA table_info(pesan) menampilkan nama, tipe, dan sifat setiap kolom. index_list menampilkan indeks, dan foreign_key_list menampilkan relasi antartabel."
+    },
+    {
+      "node": "n1",
+      "type": "write",
+      "prompt": "Tampilkan nama semua tabel di obrolan.db. Nama tabel ada di kolom name pada sqlite_master.",
+      "boleh": ["SELECT"],
+      "wajib": ["FROM"],
+      "aturanKolom": "tepat",
+      "answer": "SELECT name FROM sqlite_master",
+      "pemeriksa": null,
+      "hints": [
+        "Kamu hanya butuh satu kolom, yaitu name.",
+        "Tabel sumbernya sqlite_master.",
+        "SELECT name FROM ___"
+      ],
+      "explanation": "SELECT name FROM sqlite_master menampilkan nama setiap tabel di file: kontak dan pesan."
+    },
+    {
+      "node": "n2",
+      "type": "pilih",
+      "prompt": "Di SQLite, apakah isi LIKE '%brankas%' juga menemukan pesan yang menulis Brankas dengan B besar?",
+      "options": [
+        "Ya, LIKE tidak membedakan huruf besar dan kecil",
+        "Tidak, hurufnya harus sama persis",
+        "Hanya jika memakai tanda *",
+        "Tidak, LIKE hanya untuk angka"
+      ],
+      "answerIndex": 0,
+      "hints": [
+        "Ingat bedanya LIKE dan GLOB di SQLite.",
+        "GLOB yang membedakan huruf besar dan kecil.",
+        "LIKE lebih longgar soal huruf."
+      ],
+      "explanation": "LIKE di SQLite tidak membedakan huruf besar dan kecil untuk huruf A sampai Z, jadi Brankas dan brankas sama-sama ketemu. Tanda * dipakai GLOB, bukan LIKE."
+    },
+    {
+      "node": "n2",
+      "type": "lengkapi",
+      "prompt": "Lengkapi query untuk mencari pesan yang memuat kata brankas dengan huruf kecil persis.",
+      "template": "SELECT isi FROM pesan WHERE isi ___ '*brankas*'",
+      "bank": ["GLOB", "LIKE", "="],
+      "answer": [0],
+      "hints": [
+        "Pola ini memakai tanda *, bukan %.",
+        "Operator yang dipakai harus membedakan huruf besar dan kecil.",
+        "Operatornya GLOB."
+      ],
+      "explanation": "GLOB '*brankas*' hanya menemukan brankas dengan huruf kecil. LIKE menganggap * sebagai huruf biasa, dan = mencari teks yang sama persis, jadi keduanya tidak menemukan apa pun."
+    },
+    {
+      "node": "n2",
+      "type": "write",
+      "prompt": "Tampilkan semua pesan yang isinya menyebut kata brankas, ditulis dengan huruf besar maupun kecil.",
+      "boleh": ["SELECT"],
+      "wajib": ["WHERE", "LIKE"],
+      "aturanKolom": "minimal",
+      "answer": "SELECT * FROM pesan WHERE isi LIKE '%brankas%'",
+      "pemeriksa": null,
+      "hints": [
+        "Saring kolom isi dengan WHERE.",
+        "Pakai LIKE dengan % di kiri dan kanan kata.",
+        "SELECT * FROM pesan WHERE isi LIKE '___'"
+      ],
+      "explanation": "LIKE '%brankas%' menemukan kata brankas di posisi mana pun, dan di SQLite huruf besar atau kecil tidak berpengaruh. Ada dua pesan: dari Sinta dan dari Bang Jo."
+    },
+    {
+      "node": "n3",
+      "type": "pilih",
+      "prompt": "Kolom waktu berisi angka 1792593000. Angka apa itu?",
+      "options": [
+        "Jumlah detik sejak 1 Januari 1970 UTC",
+        "Nomor urut pesan",
+        "Tanggal dalam format YYYYMMDD",
+        "Durasi pesan dalam milidetik"
+      ],
+      "answerIndex": 0,
+      "hints": [
+        "Banyak aplikasi di ponsel menyimpan waktu dengan cara ini.",
+        "Format ini disebut Unix time.",
+        "Titik nolnya awal tahun 1970."
+      ],
+      "explanation": "Itu Unix time, jumlah detik sejak 1 Januari 1970 UTC. SQLite membacanya dengan modifier 'unixepoch'."
+    },
+    {
+      "node": "n3",
+      "type": "lengkapi",
+      "prompt": "Lengkapi query supaya jam pesan dari Wawan tampil dalam WIB, yaitu UTC ditambah 7 jam.",
+      "template": "SELECT isi, datetime(waktu, '___', '___ hours') AS jam FROM pesan WHERE kontak = 'Wawan'",
+      "bank": ["unixepoch", "localtime", "+7", "-7"],
+      "answer": [0, 2],
+      "hints": [
+        "Celah pertama memberi tahu SQLite bahwa angkanya Unix time.",
+        "Celah kedua menggeser jam dari UTC ke WIB.",
+        "WIB lebih maju 7 jam dari UTC."
+      ],
+      "explanation": "'unixepoch' membaca angka sebagai detik sejak 1970, lalu '+7 hours' menggeser UTC ke WIB. localtime bergantung pada jam perangkat, jadi tidak dipakai untuk bukti."
+    },
+    {
+      "node": "n3",
+      "type": "write",
+      "prompt": "Tampilkan isi dan jam WIB semua pesan dengan Bang Jo, urut dari yang paling awal. Beri nama kolom jam untuk hasil datetime.",
+      "boleh": ["SELECT"],
+      "wajib": ["datetime", "ORDER BY"],
+      "aturanKolom": "minimal",
+      "answer": "SELECT isi, datetime(waktu, 'unixepoch', '+7 hours') AS jam FROM pesan WHERE kontak = 'Bang Jo' ORDER BY waktu",
+      "pemeriksa": null,
+      "hints": [
+        "Ubah waktu dengan datetime(waktu, 'unixepoch', '+7 hours') AS jam.",
+        "Saring kontak Bang Jo dengan WHERE.",
+        "... WHERE kontak = 'Bang Jo' ORDER BY ___"
+      ],
+      "explanation": "datetime dengan 'unixepoch' dan '+7 hours' mengubah angka waktu ke jam WIB, dan ORDER BY waktu mengurutkannya dari yang paling awal. Pesan Bang Jo dimulai pukul 19.10 dan berakhir pukul 23.20."
+    },
+    {
+      "node": "n5",
+      "type": "pilih",
+      "prompt": "Fungsi apa yang menghitung banyaknya baris di setiap kelompok?",
+      "options": ["COUNT", "SUM", "MAX", "GLOB"],
+      "answerIndex": 0,
+      "hints": [
+        "Fungsi ini dipakai bersama GROUP BY.",
+        "Hasilnya banyaknya baris, bukan total nilai.",
+        "Namanya berarti menghitung dalam bahasa Inggris."
+      ],
+      "explanation": "COUNT menghitung banyaknya baris. SUM menjumlahkan nilai, MAX mencari nilai terbesar, dan GLOB adalah operator pola."
+    },
+    {
+      "node": "n5",
+      "type": "lengkapi",
+      "prompt": "Lengkapi query untuk menghitung jumlah pesan masuk dan keluar.",
+      "template": "SELECT arah, ___(*) AS jumlah FROM pesan ___ arah",
+      "bank": ["COUNT", "SUM", "GROUP BY", "ORDER BY"],
+      "answer": [0, 2],
+      "hints": [
+        "Celah pertama adalah fungsi yang menghitung baris.",
+        "Celah kedua mengelompokkan baris per arah.",
+        "Pakai COUNT dan GROUP BY."
+      ],
+      "explanation": "COUNT(*) menghitung pesan di tiap kelompok, dan GROUP BY arah membuat satu baris untuk masuk dan satu untuk keluar."
+    },
+    {
+      "node": "n5",
+      "type": "write",
+      "prompt": "Hitung jumlah pesan per kontak, dari yang terbanyak. Beri nama kolom jumlah untuk hasil COUNT.",
+      "boleh": ["SELECT"],
+      "wajib": ["GROUP BY", "COUNT"],
+      "aturanKolom": "minimal",
+      "answer": "SELECT kontak, COUNT(*) AS jumlah FROM pesan GROUP BY kontak ORDER BY jumlah DESC",
+      "pemeriksa": null,
+      "hints": [
+        "Kelompokkan pesan per kontak dengan GROUP BY.",
+        "COUNT(*) menghitung pesan di setiap kelompok.",
+        "SELECT kontak, COUNT(*) AS jumlah ... GROUP BY kontak ORDER BY ___ DESC"
+      ],
+      "explanation": "GROUP BY kontak membuat satu baris per kontak, COUNT(*) menghitung pesannya, dan ORDER BY jumlah DESC menaruh yang terbanyak di atas. Bang Jo paling sering, lima pesan."
+    },
+    {
+      "node": "n6",
+      "type": "write",
+      "prompt": "Tampilkan kontak yang berkirim lebih dari satu pesan dengan Rendi antara pukul 22.00 dan tengah malam WIB tanggal 21 Oktober 2026.",
+      "boleh": ["SELECT"],
+      "wajib": ["GROUP BY", "HAVING"],
+      "aturanKolom": "minimal",
+      "answer": "SELECT kontak FROM pesan WHERE datetime(waktu, 'unixepoch', '+7 hours') >= '2026-10-21 22:00' AND datetime(waktu, 'unixepoch', '+7 hours') < '2026-10-22' GROUP BY kontak HAVING COUNT(*) > 1",
+      "pemeriksa": null,
+      "hints": [
+        "Ubah waktu ke WIB dengan datetime(waktu, 'unixepoch', '+7 hours'), lalu batasi dengan >= '2026-10-21 22:00' dan < '2026-10-22'.",
+        "Kelompokkan per kontak, lalu saring kelompoknya dengan HAVING COUNT(*).",
+        "... GROUP BY kontak HAVING COUNT(*) ___ 1"
+      ],
+      "explanation": "WHERE menyisakan pesan antara pukul 22.00 dan tengah malam WIB, GROUP BY mengelompokkan per kontak, dan HAVING COUNT(*) > 1 hanya menyisakan kontak yang muncul lebih dari sekali. Jawabannya Bang Jo."
+    }
+  ]
+}
