@@ -21,6 +21,7 @@ const CASE_FILES = [
   "pg/01-lukisan-yang-tertukar.json",
   "redis/01-pesan-yang-menghilang.json",
   "lite/01-ponsel-di-halte.json",
+  "mongo/01-paket-tanpa-isi.json",
 ];
 
 async function main() {

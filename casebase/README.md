@@ -22,6 +22,8 @@ casebase/
     01-lukisan-yang-tertukar.json
   lite/                      Kursus SQLite bersama Lumi
     01-ponsel-di-halte.json
+  mongo/                     Kursus MongoDB bersama Doku
+    01-paket-tanpa-isi.json
 ```
 
 ## Format
@@ -42,6 +44,7 @@ Satu kasus = satu file JSON, sesuai SDD 5.1 (`docs/claude/SDD.md`).
   - `salah`: ketuk token yang keliru, lalu pilih perbaikan. Isi `tokens`, `wrongIndex`, `options`, `fixIndex`.
   - `pasang`: pasangkan `kiri` dengan `kanan`. `answer[i]` adalah indeks `kanan` untuk `kiri[i]`.
   - `lengkapi`: query dengan celah `___` di `template`, diisi kata dari `bank`. `answer[i]` adalah indeks `bank` untuk celah ke-i. Satu sampai empat celah. Template yang sudah diisi harus bisa dijalankan di `seed`.
+- Kursus MongoDB (`mongo/`): `seed` ditulis sebagai `db.<koleksi>.insertMany([...])`. `answer`, `contoh`, dan `template` memakai sintaks mongosh seperti `db.paket.find({ nilai: { $gt: 10 } })`. `boleh` berisi nama metode (`find`, `aggregate`, ...), `wajib` boleh berisi operator (`$gt`) atau jalur field (`penerima.kota`). Hasil query diratakan jadi tabel: objek bersarang jadi kolom bertitik, array jadi teks.
 - Kasus dikerjakan berurutan menurut `number`. Kasus berikutnya terbuka setelah semua node kasus sebelumnya tuntas.
 
 Sebelum dipakai, cocokkan `seed` dengan prototipe (lihat catatan di `docs/claude/kasus-01.md`).

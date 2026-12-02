@@ -20,7 +20,7 @@ SQL Quest berjalan sebagai satu aplikasi Next.js yang di-deploy ke Vercel, denga
 | Auth | Better Auth: Google OAuth dan email+password, sesi di PostgreSQL, cookie HttpOnly | Terpasang, belum dicoba end-to-end |
 | Mesin query SQL Dasar | sql.js | Direncanakan |
 | Mesin query PostgreSQL | PGlite (WASM) | Direncanakan (lulus POC, muat pertama di HP masih perlu diukur) |
-| Mesin query NoSQL | mingo (JSON) | Direncanakan |
+| Mesin query NoSQL | Evaluator gaya mongosh buatan sendiri (`src/features/mission/engine/mongo`), tanpa eval dan tanpa dependensi baru. mingo tidak membaca teks query `db.x.find(...)`, dan pesan galat perlu Bahasa Indonesia | Terpasang (kasus MongoDB 01) |
 | Offline & PWA | Service worker, IndexedDB | Direncanakan |
 | Notifikasi | Web Push | Direncanakan |
 | Penjadwalan | Vercel Cron | Direncanakan |
@@ -49,8 +49,8 @@ SQL Quest berjalan sebagai satu aplikasi Next.js yang di-deploy ke Vercel, denga
 ```
 Browser (PWA)
   ├─ UI Next.js (React 19, Tailwind)
-  ├─ Mesin query lokal: sql.js (SQL Dasar), PGlite (PostgreSQL), mingo (NoSQL)
-  │    └─ dijalankan di Web Worker, jawaban disimpan di IndexedDB saat offline
+  ├─ Mesin query lokal: sql.js (SQL Dasar), PGlite (PostgreSQL), evaluator mongosh dan peniru Redis buatan sendiri
+  │    └─ sql.js dan PGlite jalan di Web Worker. Evaluator mongosh dan peniru Redis kecil, jalan di thread utama dengan batas ukuran. Jawaban disimpan di IndexedDB saat offline
   └─ tRPC client (TanStack Query)
         │  HTTPS /api/trpc
         ▼

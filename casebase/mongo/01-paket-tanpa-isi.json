@@ -1,0 +1,467 @@
+{
+  "course": "mongo",
+  "number": "01",
+  "title": "Paket Tanpa Isi",
+  "story": "Toko perhiasan Kilau Daun mengirim kalung zamrud senilai 85 juta ke Bandung lewat PT Kirim Kilat. Paketnya tiba tepat waktu, tetapi kotaknya kosong. Semua catatan paket dan timbangan gudang tersimpan sebagai dokumen di MongoDB. Doku siap membantumu membongkarnya.",
+  "tersangka": [
+    "Raka Pratama, petugas Gudang Cimahi, shift malam",
+    "Yogi Saputra, petugas Gudang Cimahi, shift sore",
+    "Wulan Sari, petugas Gudang Cikampek, shift sore"
+  ],
+  "kesimpulan": "Pelakunya Raka Pratama. Kalung zamrud PKT-107 masih 1,2 kg saat ditimbang di Jakarta dan Cikampek, tetapi tinggal 0,4 kg ketika Raka menimbangnya di Gudang Cimahi pukul 23.10. Sejak itu beratnya tidak berubah sampai Bandung, jadi kotak berasuransi itu dibuka di Cimahi, pada shift Raka.",
+  "seed": "db.paket.insertMany([{ _id: \"PKT-101\", isi: \"Buku pelajaran\", nilai: 350000, berat_kg: 2.5, pengirim: { nama: \"Toko Pena\", kota: \"Jakarta\" }, penerima: { nama: \"Ayu Lestari\", kota: \"Bandung\" }, label: [\"reguler\"], status: \"terkirim\" }, { _id: \"PKT-102\", isi: \"Kamera mirrorless\", nilai: 12000000, berat_kg: 1.8, pengirim: { nama: \"Foto Kita\", kota: \"Jakarta\" }, penerima: { nama: \"Bima Saputra\", kota: \"Cimahi\" }, label: [\"asuransi\", \"rapuh\"], status: \"terkirim\" }, { _id: \"PKT-103\", isi: \"Dokumen kontrak\", nilai: 50000, berat_kg: 0.2, pengirim: { nama: \"Notaris Hadi\", kota: \"Jakarta\" }, penerima: { nama: \"Citra Ananda\", kota: \"Bandung\" }, label: [\"kilat\"], status: \"terkirim\" }, { _id: \"PKT-104\", isi: \"Laptop\", nilai: 15000000, berat_kg: 2.1, pengirim: { nama: \"Gadget Prima\", kota: \"Jakarta\" }, penerima: { nama: \"Dodi Firmansyah\", kota: \"Bandung\" }, label: [\"asuransi\"], status: \"terkirim\" }, { _id: \"PKT-105\", isi: \"Sepatu lari\", nilai: 900000, berat_kg: 1.1, pengirim: { nama: \"Lari Jaya\", kota: \"Bekasi\" }, penerima: { nama: \"Eka Wulandari\", kota: \"Bandung\" }, label: [\"reguler\"], status: \"terkirim\" }, { _id: \"PKT-106\", isi: \"Jam tangan\", nilai: 4500000, berat_kg: 0.5, pengirim: { nama: \"Waktu Emas\", kota: \"Jakarta\" }, penerima: { nama: \"Fajar Nugroho\", kota: \"Garut\" }, label: [\"asuransi\"], status: \"dalam perjalanan\" }, { _id: \"PKT-107\", isi: \"Kalung zamrud\", nilai: 85000000, berat_kg: 1.2, pengirim: { nama: \"Kilau Daun\", kota: \"Jakarta\" }, penerima: { nama: \"Nadia Putri\", kota: \"Bandung\" }, label: [\"asuransi\", \"rapuh\"], status: \"terkirim\" }, { _id: \"PKT-108\", isi: \"Kain batik\", nilai: 1200000, berat_kg: 0.8, pengirim: { nama: \"Batik Sekar\", kota: \"Pekalongan\" }, penerima: { nama: \"Gita Maharani\", kota: \"Cimahi\" }, label: [\"reguler\"], status: \"terkirim\" }]); db.scan.insertMany([{ _id: \"S01\", paket: \"PKT-107\", gudang: \"Jakarta\", waktu: \"2026-04-03 13:05\", berat_kg: 1.2, petugas: { nama: \"Dimas Prakoso\", shift: \"pagi\" } }, { _id: \"S02\", paket: \"PKT-104\", gudang: \"Jakarta\", waktu: \"2026-04-03 13:20\", berat_kg: 2.1, petugas: { nama: \"Dimas Prakoso\", shift: \"pagi\" } }, { _id: \"S03\", paket: \"PKT-103\", gudang: \"Jakarta\", waktu: \"2026-04-03 13:40\", berat_kg: 0.2, petugas: { nama: \"Dimas Prakoso\", shift: \"pagi\" } }, { _id: \"S04\", paket: \"PKT-107\", gudang: \"Cikampek\", waktu: \"2026-04-03 18:40\", berat_kg: 1.2, petugas: { nama: \"Wulan Sari\", shift: \"sore\" } }, { _id: \"S05\", paket: \"PKT-104\", gudang: \"Cikampek\", waktu: \"2026-04-03 18:55\", berat_kg: 2.1, petugas: { nama: \"Wulan Sari\", shift: \"sore\" } }, { _id: \"S06\", paket: \"PKT-103\", gudang: \"Cikampek\", waktu: \"2026-04-03 19:10\", berat_kg: 0.2, petugas: { nama: \"Wulan Sari\", shift: \"sore\" } }, { _id: \"S07\", paket: \"PKT-102\", gudang: \"Cimahi\", waktu: \"2026-04-03 17:30\", berat_kg: 1.8, petugas: { nama: \"Yogi Saputra\", shift: \"sore\" } }, { _id: \"S08\", paket: \"PKT-103\", gudang: \"Cimahi\", waktu: \"2026-04-03 21:45\", berat_kg: 0.2, petugas: { nama: \"Yogi Saputra\", shift: \"sore\" } }, { _id: \"S09\", paket: \"PKT-104\", gudang: \"Cimahi\", waktu: \"2026-04-03 22:50\", berat_kg: 2.1, petugas: { nama: \"Raka Pratama\", shift: \"malam\" } }, { _id: \"S10\", paket: \"PKT-107\", gudang: \"Cimahi\", waktu: \"2026-04-03 23:10\", berat_kg: 0.4, petugas: { nama: \"Raka Pratama\", shift: \"malam\" } }, { _id: \"S11\", paket: \"PKT-108\", gudang: \"Cimahi\", waktu: \"2026-04-03 23:25\", berat_kg: 0.8, petugas: { nama: \"Raka Pratama\", shift: \"malam\" } }, { _id: \"S12\", paket: \"PKT-107\", gudang: \"Bandung\", waktu: \"2026-04-04 07:30\", berat_kg: 0.4, petugas: { nama: \"Sinta Dewi\", shift: \"pagi\" } }, { _id: \"S13\", paket: \"PKT-104\", gudang: \"Bandung\", waktu: \"2026-04-04 07:45\", berat_kg: 2.1, petugas: { nama: \"Sinta Dewi\", shift: \"pagi\" } }, { _id: \"S14\", paket: \"PKT-103\", gudang: \"Bandung\", waktu: \"2026-04-04 08:00\", berat_kg: 0.2, petugas: { nama: \"Sinta Dewi\", shift: \"pagi\" } }]);",
+  "nodes": [
+    {
+      "key": "n1",
+      "type": "mission",
+      "title": "Buka semua paket",
+      "topic": "find()",
+      "bukti": "Daftar delapan paket hari kejadian",
+      "cerita": "Sebelum mencurigai siapa pun, kita lihat dulu semua paket yang dikirim hari itu.",
+      "pelajaran": "Di MongoDB, data disimpan sebagai dokumen di dalam koleksi, bukan baris di tabel. db.paket.find() mengambil semua dokumen di koleksi paket. Objek di dalam dokumen, seperti penerima, tampil sebagai kolom bertitik seperti penerima.kota.",
+      "contoh": {
+        "bagian": [
+          {
+            "kode": "db.scan.find()",
+            "arti": "Mengambil dokumen dari koleksi scan, catatan timbangan paket di tiap gudang."
+          },
+          {
+            "kode": ".limit(2)",
+            "arti": "Hanya dua dokumen pertama yang diambil, supaya hasilnya pendek."
+          }
+        ],
+        "hasil": {
+          "columns": [
+            "_id",
+            "paket",
+            "gudang",
+            "waktu",
+            "berat_kg",
+            "petugas.nama",
+            "petugas.shift"
+          ],
+          "rows": [
+            [
+              "S01",
+              "PKT-107",
+              "Jakarta",
+              "2026-04-03 13:05",
+              1.2,
+              "Dimas Prakoso",
+              "pagi"
+            ],
+            [
+              "S02",
+              "PKT-104",
+              "Jakarta",
+              "2026-04-03 13:20",
+              2.1,
+              "Dimas Prakoso",
+              "pagi"
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "key": "n2",
+      "type": "mission",
+      "title": "Paket bernilai besar",
+      "topic": "Filter dan $gt",
+      "bukti": "Daftar paket bernilai di atas 10 juta",
+      "cerita": "Pencuri biasanya mengincar paket mahal. Kita saring paket yang nilainya besar.",
+      "pelajaran": "find() menerima dokumen filter. { status: \"terkirim\" } mencari nilai yang sama persis. Untuk perbandingan pakai operator: $gt lebih dari, $gte lebih dari atau sama dengan, $lt kurang dari, $lte kurang dari atau sama dengan.",
+      "contoh": {
+        "bagian": [
+          {
+            "kode": "db.paket.find(",
+            "arti": "Mencari dokumen di koleksi paket."
+          },
+          {
+            "kode": "{ berat_kg: { $lt: 1 } }",
+            "arti": "Filter: hanya paket yang beratnya kurang dari 1 kg."
+          },
+          {
+            "kode": ")",
+            "arti": "Menutup find."
+          }
+        ],
+        "hasil": {
+          "columns": [
+            "_id",
+            "isi",
+            "nilai",
+            "berat_kg",
+            "pengirim.nama",
+            "pengirim.kota",
+            "penerima.nama",
+            "penerima.kota",
+            "label",
+            "status"
+          ],
+          "rows": [
+            [
+              "PKT-103",
+              "Dokumen kontrak",
+              50000,
+              0.2,
+              "Notaris Hadi",
+              "Jakarta",
+              "Citra Ananda",
+              "Bandung",
+              "[\"kilat\"]",
+              "terkirim"
+            ],
+            [
+              "PKT-106",
+              "Jam tangan",
+              4500000,
+              0.5,
+              "Waktu Emas",
+              "Jakarta",
+              "Fajar Nugroho",
+              "Garut",
+              "[\"asuransi\"]",
+              "dalam perjalanan"
+            ],
+            [
+              "PKT-108",
+              "Kain batik",
+              1200000,
+              0.8,
+              "Batik Sekar",
+              "Pekalongan",
+              "Gita Maharani",
+              "Cimahi",
+              "[\"reguler\"]",
+              "terkirim"
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "key": "n3",
+      "type": "mission",
+      "title": "Masuk ke dalam dokumen",
+      "topic": "Field bersarang dan array",
+      "bukti": "Paket berasuransi tujuan Bandung",
+      "cerita": "Kalung itu dikirim ke Bandung dengan asuransi. Kita cari paket lain yang serupa, siapa tahu pelakunya mengincar lebih dari satu.",
+      "pelajaran": "Field di dalam objek dipanggil dengan titik dan ditulis dalam kutip, misalnya \"penerima.kota\". Untuk field array seperti label, { label: \"asuransi\" } cocok jika salah satu isinya asuransi. Beberapa syarat dalam satu filter berarti semuanya harus terpenuhi.",
+      "contoh": {
+        "bagian": [
+          {
+            "kode": "db.paket.find(",
+            "arti": "Mencari dokumen di koleksi paket."
+          },
+          {
+            "kode": "{ \"pengirim.kota\": \"Bekasi\" }",
+            "arti": "Masuk ke objek pengirim, lalu cocokkan field kota dengan Bekasi."
+          },
+          {
+            "kode": ")",
+            "arti": "Menutup find."
+          }
+        ],
+        "hasil": {
+          "columns": [
+            "_id",
+            "isi",
+            "nilai",
+            "berat_kg",
+            "pengirim.nama",
+            "pengirim.kota",
+            "penerima.nama",
+            "penerima.kota",
+            "label",
+            "status"
+          ],
+          "rows": [
+            [
+              "PKT-105",
+              "Sepatu lari",
+              900000,
+              1.1,
+              "Lari Jaya",
+              "Bekasi",
+              "Eka Wulandari",
+              "Bandung",
+              "[\"reguler\"]",
+              "terkirim"
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "key": "n4",
+      "type": "chest",
+      "coins": 5
+    },
+    {
+      "key": "n5",
+      "type": "mission",
+      "title": "Riwayat timbangan",
+      "topic": "Proyeksi dan sort()",
+      "bukti": "Riwayat timbangan paket PKT-107",
+      "cerita": "Kalung tiba di Bandung dalam kotak kosong. Kita lacak beratnya di setiap gudang yang dilewati.",
+      "pelajaran": "Argumen kedua find() adalah proyeksi: { gudang: 1 } hanya menampilkan field itu, dan _id: 0 menyembunyikan _id. sort({ waktu: 1 }) mengurutkan dari yang paling awal, sedangkan -1 sebaliknya. limit(n) mengambil n dokumen teratas.",
+      "contoh": {
+        "bagian": [
+          {
+            "kode": "db.scan.find(",
+            "arti": "Mencari dokumen di koleksi scan."
+          },
+          {
+            "kode": "{ gudang: \"Cikampek\" },",
+            "arti": "Filter: hanya timbangan di Gudang Cikampek."
+          },
+          {
+            "kode": "{ paket: 1, berat_kg: 1, _id: 0 }",
+            "arti": "Proyeksi: tampilkan paket dan berat_kg saja, tanpa _id."
+          },
+          {
+            "kode": ").sort({ berat_kg: -1 })",
+            "arti": "Urutkan dari berat terbesar."
+          }
+        ],
+        "hasil": {
+          "columns": ["paket", "berat_kg"],
+          "rows": [["PKT-104", 2.1], ["PKT-107", 1.2], ["PKT-103", 0.2]]
+        }
+      }
+    },
+    {
+      "key": "n6",
+      "type": "boss",
+      "title": "Interogasi",
+      "bukti": "Catatan timbangan ringan di Gudang Cimahi",
+      "cerita": "Berat kalung turun di Gudang Cimahi. Sekarang cari siapa yang menimbang paket ringan di sana malam itu.",
+      "pelajaran": "Gabungkan semua alatmu: filter dengan beberapa syarat dan operator, proyeksi field bersarang seperti \"petugas.nama\", lalu sort()."
+    }
+  ],
+  "questions": [
+    {
+      "node": "n1",
+      "type": "pilih",
+      "prompt": "Di MongoDB, kumpulan dokumen sejenis disebut apa?",
+      "options": ["Koleksi", "Tabel", "Kolom", "Baris"],
+      "answerIndex": 0,
+      "hints": [
+        "Istilah ini menggantikan tabel di database SQL.",
+        "Di query, namanya ditulis setelah db dan titik.",
+        "Contohnya paket di db.paket."
+      ],
+      "explanation": "Koleksi adalah kumpulan dokumen, mirip tabel di SQL. Tabel, kolom, dan baris adalah istilah database relasional."
+    },
+    {
+      "node": "n1",
+      "type": "susun",
+      "prompt": "Susun potongan berikut menjadi query yang mengambil semua dokumen di koleksi paket.",
+      "pieces": [".find()", "db", ".paket"],
+      "answer": ["db", ".paket", ".find()"],
+      "hints": [
+        "Query MongoDB selalu dimulai dari db.",
+        "Setelah db, sebut nama koleksinya.",
+        "Metode find() ditulis paling akhir."
+      ],
+      "explanation": "db.paket.find(): db adalah database, paket koleksinya, dan find() mengambil dokumen."
+    },
+    {
+      "node": "n1",
+      "type": "write",
+      "prompt": "Tampilkan semua dokumen di koleksi paket.",
+      "boleh": ["find"],
+      "wajib": [],
+      "aturanKolom": "tepat",
+      "answer": "db.paket.find()",
+      "pemeriksa": null,
+      "hints": [
+        "Mulai dari db, lalu nama koleksinya.",
+        "Metode find() tanpa isi mengambil semua dokumen.",
+        "db.___.find()"
+      ],
+      "explanation": "db.paket.find() tanpa filter mengambil semua dokumen di koleksi paket."
+    },
+    {
+      "node": "n2",
+      "type": "pilih",
+      "prompt": "Operator apa yang berarti lebih dari?",
+      "options": ["$gt", "$lt", "$in", "$eq"],
+      "answerIndex": 0,
+      "hints": [
+        "Operator MongoDB diawali tanda $.",
+        "Singkatan dari greater than.",
+        "Lawannya $lt."
+      ],
+      "explanation": "$gt berarti lebih dari. $lt kurang dari, $in salah satu dari daftar, dan $eq sama dengan."
+    },
+    {
+      "node": "n2",
+      "type": "lengkapi",
+      "prompt": "Lengkapi query untuk menampilkan paket dengan nilai paling sedikit 4.500.000.",
+      "template": "db.paket.find({ nilai: { ___: ___ } })",
+      "bank": ["$gte", "$lte", "4500000", "$in"],
+      "answer": [0, 2],
+      "hints": [
+        "Paling sedikit berarti lebih dari atau sama dengan.",
+        "Operatornya $gte.",
+        "Celah kedua adalah angka batasnya."
+      ],
+      "explanation": "{ nilai: { $gte: 4500000 } } meloloskan paket bernilai 4.500.000 atau lebih. $lte justru mengambil yang lebih kecil."
+    },
+    {
+      "node": "n2",
+      "type": "write",
+      "prompt": "Tampilkan paket yang nilainya lebih dari 10.000.000.",
+      "boleh": ["find"],
+      "wajib": ["$gt"],
+      "aturanKolom": "minimal",
+      "answer": "db.paket.find({ nilai: { $gt: 10000000 } })",
+      "pemeriksa": null,
+      "hints": [
+        "Saring dengan dokumen filter di dalam find().",
+        "Field nilai dibandingkan dengan operator $gt.",
+        "db.paket.find({ nilai: { $gt: ___ } })"
+      ],
+      "explanation": "{ nilai: { $gt: 10000000 } } hanya meloloskan paket bernilai di atas sepuluh juta."
+    },
+    {
+      "node": "n3",
+      "type": "pilih",
+      "prompt": "Bagaimana menulis filter untuk kota di dalam objek penerima?",
+      "options": [
+        "{ \"penerima.kota\": \"Bandung\" }",
+        "{ kota: \"Bandung\" }",
+        "{ penerima: \"Bandung\" }",
+        "{ \"kota.penerima\": \"Bandung\" }"
+      ],
+      "answerIndex": 0,
+      "hints": [
+        "Field bersarang dipanggil dari luar ke dalam.",
+        "Nama objek dulu, lalu titik, lalu nama field di dalamnya.",
+        "Jalurnya ditulis dalam kutip."
+      ],
+      "explanation": "\"penerima.kota\" masuk ke objek penerima lalu membaca field kota. { kota: ... } mencari field kota di luar objek, yang tidak ada."
+    },
+    {
+      "node": "n3",
+      "type": "salah",
+      "prompt": "Query ini seharusnya mencari paket yang labelnya berisi rapuh, tetapi hasilnya kosong. Ketuk bagian yang keliru, lalu pilih perbaikannya.",
+      "tokens": ["db.paket.find(", "{ label:", "[\"rapuh\"]", "})"],
+      "wrongIndex": 2,
+      "options": ["\"rapuh\"", "{ $gt: \"rapuh\" }", "[\"label\"]", "null"],
+      "fixIndex": 0,
+      "hints": [
+        "Label adalah array, tetapi kamu mencari satu isinya saja.",
+        "Array di filter berarti harus sama persis dengan seluruh isi label.",
+        "Cukup tulis teks yang dicari."
+      ],
+      "explanation": "{ label: [\"rapuh\"] } hanya cocok jika labelnya persis berisi rapuh saja. { label: \"rapuh\" } cocok jika rapuh ada di antara isi label."
+    },
+    {
+      "node": "n3",
+      "type": "write",
+      "prompt": "Tampilkan paket yang penerimanya di kota Bandung dan labelnya berisi asuransi.",
+      "boleh": ["find"],
+      "wajib": ["penerima.kota"],
+      "aturanKolom": "minimal",
+      "answer": "db.paket.find({ \"penerima.kota\": \"Bandung\", label: \"asuransi\" })",
+      "pemeriksa": null,
+      "hints": [
+        "Ada dua syarat, tulis keduanya di satu dokumen filter.",
+        "Kota penerima ada di dalam objek penerima, jadi pakai \"penerima.kota\".",
+        "db.paket.find({ \"penerima.kota\": \"___\", label: \"___\" })"
+      ],
+      "explanation": "Dua syarat dalam satu filter harus terpenuhi bersama. \"penerima.kota\" membaca kota di dalam objek penerima, dan label: \"asuransi\" mencocokkan salah satu isi array."
+    },
+    {
+      "node": "n5",
+      "type": "pilih",
+      "prompt": "Apa arti _id: 0 di proyeksi?",
+      "options": [
+        "Menyembunyikan field _id",
+        "Mencari dokumen dengan _id 0",
+        "Mengurutkan dari _id terkecil",
+        "Menghapus field _id dari koleksi"
+      ],
+      "answerIndex": 0,
+      "hints": [
+        "Proyeksi adalah argumen kedua find().",
+        "Proyeksi hanya mengatur tampilan, tidak mengubah data.",
+        "Angka 0 berarti tidak ditampilkan."
+      ],
+      "explanation": "_id selalu tampil kecuali disembunyikan dengan _id: 0. Proyeksi tidak menyaring atau mengubah data."
+    },
+    {
+      "node": "n5",
+      "type": "pasang",
+      "prompt": "Pasangkan tiap potongan query dengan artinya.",
+      "kiri": [
+        "sort({ waktu: 1 })",
+        "sort({ waktu: -1 })",
+        "limit(2)",
+        "{ gudang: 1, _id: 0 }"
+      ],
+      "kanan": [
+        "Ambil dua dokumen teratas",
+        "Urut dari waktu paling awal",
+        "Tampilkan gudang saja",
+        "Urut dari waktu paling akhir"
+      ],
+      "answer": [1, 3, 0, 2],
+      "hints": [
+        "Di sort, 1 berarti naik dan -1 turun.",
+        "limit membatasi jumlah dokumen.",
+        "Objek dengan 1 dan 0 adalah proyeksi."
+      ],
+      "explanation": "sort dengan 1 mengurutkan naik, -1 turun. limit(2) mengambil dua dokumen, dan { gudang: 1, _id: 0 } hanya menampilkan gudang."
+    },
+    {
+      "node": "n5",
+      "type": "lengkapi",
+      "prompt": "Lengkapi query untuk menampilkan 2 catatan timbangan dengan berat paling besar.",
+      "template": "db.scan.find().sort({ berat_kg: ___ }).___(2)",
+      "bank": ["-1", "1", "limit", "skip"],
+      "answer": [0, 2],
+      "hints": [
+        "Paling besar berarti urutan turun.",
+        "Urutan turun ditulis -1.",
+        "Untuk mengambil dua dokumen teratas pakai limit."
+      ],
+      "explanation": "sort({ berat_kg: -1 }) menaruh yang terberat di atas, lalu limit(2) mengambil dua teratas. skip(2) justru melewati dua dokumen pertama."
+    },
+    {
+      "node": "n5",
+      "type": "write",
+      "prompt": "Tampilkan gudang, waktu, dan berat_kg dari semua catatan timbangan paket PKT-107, urut dari waktu paling awal. Sembunyikan _id.",
+      "boleh": ["find"],
+      "wajib": ["sort"],
+      "aturanKolom": "tepat",
+      "answer": "db.scan.find({ paket: \"PKT-107\" }, { gudang: 1, waktu: 1, berat_kg: 1, _id: 0 }).sort({ waktu: 1 })",
+      "pemeriksa": null,
+      "hints": [
+        "Argumen pertama find() menyaring paket, argumen kedua memilih field.",
+        "Tulis _id: 0 supaya _id tidak ikut tampil.",
+        "db.scan.find({ paket: \"PKT-107\" }, { ___ }).sort({ waktu: 1 })"
+      ],
+      "explanation": "Filter { paket: \"PKT-107\" } mengambil timbangan kalung, proyeksi memilih tiga field tanpa _id, dan sort({ waktu: 1 }) menyusunnya dari yang paling awal."
+    },
+    {
+      "node": "n6",
+      "type": "write",
+      "prompt": "Tampilkan paket, waktu, dan petugas.nama dari catatan timbangan di Gudang Cimahi yang beratnya kurang dari 1 kg, urut dari waktu paling awal.",
+      "boleh": ["find"],
+      "wajib": ["$lt", "sort"],
+      "aturanKolom": "minimal",
+      "answer": "db.scan.find({ gudang: \"Cimahi\", berat_kg: { $lt: 1 } }, { paket: 1, waktu: 1, \"petugas.nama\": 1, _id: 0 }).sort({ waktu: 1 })",
+      "pemeriksa": null,
+      "hints": [
+        "Filter punya dua syarat: gudang dan berat_kg.",
+        "Kurang dari ditulis dengan $lt, dan nama petugas ada di \"petugas.nama\".",
+        "db.scan.find({ gudang: \"Cimahi\", berat_kg: { $lt: ___ } }, { ... }).sort({ waktu: 1 })"
+      ],
+      "explanation": "Filter mengambil timbangan Cimahi di bawah 1 kg, proyeksi menampilkan paket, waktu, dan nama petugas, lalu sort menyusunnya. Kalung PKT-107 muncul dengan 0,4 kg di shift Raka, padahal sebelumnya 1,2 kg."
+    }
+  ]
+}

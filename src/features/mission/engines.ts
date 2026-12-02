@@ -1,6 +1,8 @@
 import type { CaseWriteQuestion } from "@/features/course/schemas";
+import { parseCollections, runMongo } from "./engine/mongo/run-mongo";
 import { runRedis, seedKeys, seedSchema } from "./engine/redis";
 import { type RunOutcome, runSql } from "./engine/run-sql";
+import { judgeMongoWrite, mongoKeywords } from "./mongo-judge";
 import { highlight, type Token } from "./highlight";
 import { type Runner, judgeWrite, type Verdict } from "./judge";
 import {
@@ -56,7 +58,17 @@ const redis: MissionEngine = {
   judge: (question, seed, query) => judgeRedisWrite(question, seed, query),
 };
 
-const ENGINES: Record<string, MissionEngine> = { sql, redis };
+const mongo: MissionEngine = {
+  ...sql,
+  run: async (seed, code) => runMongo(seed, code),
+  schema: parseCollections,
+  schemaHint: "Koleksi dan field yang bisa dipakai di kasus ini.",
+  chips: (keywords, seed) => keywordChips(keywords, parseCollections(seed)),
+  keywords: mongoKeywords,
+  judge: (question, seed, query) => judgeMongoWrite(question, seed, query),
+};
+
+const ENGINES: Record<string, MissionEngine> = { sql, redis, mongo };
 
 export function engineFor(course: string): MissionEngine {
   return ENGINES[course] ?? sql;
