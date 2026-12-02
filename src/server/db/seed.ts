@@ -18,6 +18,7 @@ const CASE_FILES = [
   "sql/08-sandi-di-pesan-rahasia.json",
   "sql/09-arsip-dari-nol.json",
   "sql/10-dalang-di-balik-layar.json",
+  "pg/01-lukisan-yang-tertukar.json",
   "redis/01-pesan-yang-menghilang.json",
   "lite/01-ponsel-di-halte.json",
 ];

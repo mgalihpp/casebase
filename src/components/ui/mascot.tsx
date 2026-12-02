@@ -14,7 +14,7 @@ export type MascotMood =
 // Nama maskot mengikuti singkatan kursus di Design System v2.
 const KIND_BY_NAME: Record<string, MascotKind> = {
   Dibi: "sql",
-  Kura: "pg",
+  Pogi: "pg",
   Doku: "mongo",
   Cici: "redis",
   Lumi: "lite",

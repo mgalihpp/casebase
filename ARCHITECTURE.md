@@ -42,6 +42,7 @@ SQL Quest berjalan sebagai satu aplikasi Next.js yang di-deploy ke Vercel, denga
 | D-10 | Drizzle ORM untuk akses database | Skema bertipe TypeScript dan migrasi SQL yang terbaca | Prisma |
 | D-11 | Produk gratis selama MVP | Nyawa dan koin hanya mekanik game, tanpa pembayaran | Freemium atau langganan |
 | D-12 | PGlite memakai templat database per seed dengan `BEGIN ... ROLLBACK` dan `SAVEPOINT` | `initdb` per query terlalu mahal (2,2 dtk di server, sekitar 6 dtk di HP). Templat menurunkan soal transaksi ke 1 sampai 5 ms | Database baru per query (sekitar 800 ms untuk soal transaksi). Usulan, hasil POC |
+| D-13 | Kasus PostgreSQL awal juga dinilai dengan sql.js, memakai sintaks yang hasilnya sama di PostgreSQL 16 dan SQLite (`\|\|`, `IS NULL`, `COUNT(*) FILTER`, `string_agg ... ORDER BY`) | Kursus PostgreSQL bisa dimainkan sekarang tanpa menunggu PGlite. Kunci jawaban Kasus 01 sudah dicocokkan dengan PostgreSQL 16 asli | Langsung PGlite (belum ada di kode). Sintaks khusus PostgreSQL seperti `ILIKE`, `::`, dan `DISTINCT ON` hanya muncul di soal konsep sampai PGlite dipasang |
 
 ## Gambaran komponen
 
