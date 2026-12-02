@@ -13,20 +13,13 @@ import {
 } from "@/components/ui/styles";
 import { findCourse } from "@/features/course/data";
 import { LABEL_SOAL, shouldShowBriefing } from "@/features/mission/briefing";
-import {
-  runRedis,
-  seedKeys,
-  seedSchema,
-} from "@/features/mission/engine/redis";
-import { type RunOutcome, runSql } from "@/features/mission/engine/run-sql";
-import { highlight, type Token } from "@/features/mission/highlight";
+import { engineFor } from "@/features/mission/engines";
+import type { RunOutcome } from "@/features/mission/engine/run-sql";
 import {
   useMissionCheck,
   useMissionHint,
   useMissionStart,
 } from "@/features/mission/hooks";
-import { keywordChips, parseTables } from "@/features/mission/keywords";
-import { highlightRedis, redisChips } from "@/features/mission/redis-judge";
 import { xpFor } from "@/features/mission/rewards";
 import { useTRPC } from "@/trpc/client";
 import { EvidenceDrop } from "./evidence-drop";
@@ -225,11 +218,8 @@ function MissionPlay({
   if (!meta) return null;
 
   const total = data.questions.length;
-  const redis = courseId === "redis";
-  const tables = redis
-    ? seedSchema(data.case.seed)
-    : parseTables(data.case.seed);
-  const paint = redis ? highlightRedis : highlight;
+  const engine = engineFor(courseId);
+  const tables = engine.schema(data.case.seed);
   const hintsUsed = data.hintsOpened.reduce(
     (sum, list) => sum + list.length,
     0,
@@ -312,9 +302,7 @@ function MissionPlay({
   async function handleRun() {
     if (!data) return;
     setRunning(true);
-    setRun(
-      await (courseId === "redis" ? runRedis : runSql)(data.case.seed, code),
-    );
+    setRun(await engine.run(data.case.seed, code));
     setRunning(false);
   }
 
@@ -640,7 +628,7 @@ function MissionPlay({
                   aria-hidden="true"
                   className="pointer-events-none m-0 min-h-[132px] whitespace-pre-wrap break-words px-4 py-3.5 font-mono text-[16px] leading-[1.6] text-ink"
                 >
-                  {paint(code).map((tokens, lineIndex) => (
+                  {engine.highlight(code).map((tokens, lineIndex) => (
                     <span
                       // biome-ignore lint/suspicious/noArrayIndexKey: baris editor tidak punya id dan urutannya tetap
                       key={lineIndex}
@@ -666,9 +654,7 @@ function MissionPlay({
                   spellCheck={false}
                   autoCapitalize="off"
                   autoComplete="off"
-                  placeholder={
-                    redis ? "Tulis perintah di sini" : "Tulis query di sini"
-                  }
+                  placeholder={engine.placeholder}
                   value={code}
                   onChange={(event) => setCode(event.target.value)}
                   className="absolute inset-0 h-full w-full resize-none overflow-hidden bg-transparent px-4 py-3.5 font-mono text-[16px] leading-[1.6] text-transparent caret-ind outline-none placeholder:text-ink-soft"
@@ -689,19 +675,18 @@ function MissionPlay({
                 aria-label="Sisipkan kata kunci"
                 className="mt-2.5 flex flex-wrap gap-2"
               >
-                {(redis
-                  ? redisChips(question.kataKunci, seedKeys(data.case.seed))
-                  : keywordChips(question.kataKunci, tables)
-                ).map((keyword) => (
-                  <button
-                    key={keyword}
-                    type="button"
-                    onClick={() => insertKeyword(keyword)}
-                    className="min-h-11 rounded-xl border-[1.5px] border-b-[3px] border-line bg-white px-3.5 font-mono text-[15px] font-bold text-ind-7 active:translate-y-0.5"
-                  >
-                    {keyword}
-                  </button>
-                ))}
+                {engine
+                  .chips(question.kataKunci, data.case.seed)
+                  .map((keyword) => (
+                    <button
+                      key={keyword}
+                      type="button"
+                      onClick={() => insertKeyword(keyword)}
+                      className="min-h-11 rounded-xl border-[1.5px] border-b-[3px] border-line bg-white px-3.5 font-mono text-[15px] font-bold text-ind-7 active:translate-y-0.5"
+                    >
+                      {keyword}
+                    </button>
+                  ))}
               </div>
 
               {hintTexts.map((text) => (
@@ -980,11 +965,7 @@ function MissionPlay({
 
       <BottomSheet open={sheet === "skema"} onClose={closeSheet} title="Skema">
         <div className="flex flex-col gap-4">
-          <p className="text-[15px] text-ink-soft">
-            {redis
-              ? "Kunci yang tersimpan di kasus ini, dengan jenis dan sisa masa berlakunya."
-              : "Tabel dan kolom yang bisa dipakai di kasus ini."}
-          </p>
+          <p className="text-[15px] text-ink-soft">{engine.schemaHint}</p>
           {tables.map((table) => (
             <div
               key={table.name}

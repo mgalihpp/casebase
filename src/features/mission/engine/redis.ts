@@ -3,6 +3,8 @@
 
 export const REDIS_CLOCK_MS = Date.UTC(2026, 2, 14, 14, 0, 0);
 export const MAX_COMMANDS = 100;
+export const MAX_INPUT_CHARS = 2000;
+const MAX_PATTERN_CHARS = 64;
 const MAX_ROWS = 200;
 
 type Value =
@@ -59,6 +61,10 @@ export function tokenize(line: string): string[] {
 export function parseCommands(
   text: string,
 ): { line: string; args: string[] }[] {
+  if (text.length > MAX_INPUT_CHARS)
+    throw new RedisError(
+      `Perintah terlalu panjang. Batasnya ${MAX_INPUT_CHARS} karakter.`,
+    );
   return text
     .split("\n")
     .map((line) => line.trim())
@@ -67,7 +73,12 @@ export function parseCommands(
     .filter((command) => command.args.length > 0);
 }
 
-function globToRegExp(pattern: string) {
+function globToRegExp(raw: string) {
+  if (raw.length > MAX_PATTERN_CHARS)
+    throw new RedisError(
+      `Pola terlalu panjang. Batasnya ${MAX_PATTERN_CHARS} karakter.`,
+    );
+  const pattern = raw.replace(/\*+/g, "*");
   let source = "";
   for (let i = 0; i < pattern.length; i++) {
     const ch = pattern[i];

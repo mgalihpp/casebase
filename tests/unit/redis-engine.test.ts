@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   executeRedis,
+  MAX_INPUT_CHARS,
   RedisDb,
   runCommands,
   tokenize,
@@ -205,5 +206,27 @@ describe("penilaian Redis", () => {
     expect(line?.some((t) => t.t.includes("laporan:1") && t.w === "500")).toBe(
       true,
     );
+  });
+});
+
+describe("batas masukan", () => {
+  it("menolak teks perintah yang terlalu panjang", () => {
+    const run = runCommands(
+      new RedisDb(),
+      `SET k ${"a".repeat(MAX_INPUT_CHARS)}`,
+    );
+    expect(run.ok).toBe(false);
+  });
+
+  it("menolak pola KEYS yang terlalu panjang", () => {
+    const run = runCommands(new RedisDb(), `KEYS ${"a*".repeat(40)}`);
+    expect(run.ok).toBe(false);
+  });
+
+  it("menganggap bintang berurutan sebagai satu bintang", () => {
+    const db = new RedisDb();
+    runCommands(db, "SET abc 1");
+    const run = runCommands(db, "KEYS a***c");
+    expect(run.ok && run.steps[0].output).toEqual(['1) "abc"']);
   });
 });
