@@ -1,0 +1,385 @@
+{
+  "course": "pg",
+  "number": "01",
+  "title": "Lukisan yang Tertukar",
+  "story": "Pagi 10 Mei, satpam Museum Bahari Nusantara melihat cat lukisan Senja di Pelabuhan masih basah. Lukisan termahal museum itu ternyata palsu. Kura, penjaga arsip museum, menyimpan semua catatan di database PostgreSQL. Cari tahu siapa yang menukarnya.",
+  "tersangka": [
+    "Dimas Pratama, restorator shift malam",
+    "Joko Susilo, satpam shift malam",
+    "Sinta Wulandari, teknisi shift malam",
+    "Maya Anggraini, restorator shift pagi"
+  ],
+  "kesimpulan": "Pelakunya Dimas Pratama. Ia masuk Ruang Timur pukul 23.40 dan 01.15, dan sejak 2 Mei memegang restorasi Senja di Pelabuhan yang belum selesai. Lukisan itu belum pernah diperiksa ahli, jadi tiruannya tidak ketahuan sampai catnya terlihat masih basah. Maya juga punya restorasi yang belum selesai di Ruang Timur, tetapi ia hanya masuk ruang itu pada siang hari.",
+  "seed": "CREATE TABLE petugas (id INTEGER PRIMARY KEY, nama TEXT NOT NULL, jabatan TEXT, shift TEXT); CREATE TABLE koleksi (id INTEGER PRIMARY KEY, judul TEXT NOT NULL, pelukis TEXT, ruang TEXT, nilai INTEGER, diperiksa DATE); CREATE TABLE akses_ruang (id INTEGER PRIMARY KEY, petugas_id INTEGER REFERENCES petugas, ruang TEXT, masuk TIMESTAMP); CREATE TABLE restorasi (id INTEGER PRIMARY KEY, koleksi_id INTEGER REFERENCES koleksi, petugas_id INTEGER REFERENCES petugas, mulai DATE, selesai DATE, catatan TEXT); INSERT INTO petugas VALUES (1, 'Joko Susilo', 'Satpam', 'Malam'), (2, 'Maya Anggraini', 'Restorator', 'Pagi'), (3, 'Arief Hakim', 'Kurator', 'Pagi'), (4, 'Dimas Pratama', 'Restorator', 'Malam'), (5, 'Lestari Ayu', 'Pemandu', 'Pagi'), (6, 'Rahmat Hidayat', 'Satpam', 'Pagi'), (7, 'Sinta Wulandari', 'Teknisi', 'Malam'); INSERT INTO koleksi VALUES (1, 'Senja di Pelabuhan', 'R. Sasmita', 'Ruang Timur', 950, NULL), (2, 'Pasar Terapung', 'Wayan Kerta', 'Ruang Timur', 320, '2026-04-02'), (3, 'Gadis Berkebaya', 'Ani Prameswari', 'Ruang Timur', 410, NULL), (4, 'Bukit Kapur', 'Hendro Laksono', 'Ruang Timur', 150, '2026-03-20'), (5, 'Kapal Pinisi', 'Wayan Kerta', 'Ruang Barat', 280, '2026-04-15'), (6, 'Hutan Hujan', 'Ani Prameswari', 'Ruang Barat', 360, '2026-02-11'), (7, 'Potret Nenek', 'R. Sasmita', 'Ruang Utara', 520, NULL), (8, 'Sawah Pagi', 'Hendro Laksono', 'Ruang Utara', 190, '2026-04-28'); INSERT INTO akses_ruang VALUES (1, 1, 'Ruang Timur', '2026-05-09 21:05'), (2, 3, 'Ruang Timur', '2026-05-09 16:30'), (3, 2, 'Ruang Barat', '2026-05-09 14:10'), (4, 4, 'Ruang Timur', '2026-05-09 23:40'), (5, 7, 'Ruang Utara', '2026-05-09 22:50'), (6, 1, 'Ruang Barat', '2026-05-09 23:55'), (7, 4, 'Ruang Timur', '2026-05-10 01:15'), (8, 7, 'Ruang Timur', '2026-05-10 00:30'), (9, 5, 'Ruang Utara', '2026-05-09 10:00'), (10, 6, 'Ruang Timur', '2026-05-10 07:00'), (11, 2, 'Ruang Timur', '2026-05-09 15:45'), (12, 1, 'Ruang Timur', '2026-05-10 02:10'); INSERT INTO restorasi VALUES (1, 6, 2, '2026-03-01', '2026-03-20', 'Bersihkan pernis'), (2, 1, 4, '2026-05-02', NULL, 'Retak kecil di bingkai'), (3, 5, 2, '2026-04-10', '2026-04-25', 'Tambal kanvas'), (4, 7, 4, '2026-04-20', '2026-05-01', 'Perbaiki warna'), (5, 3, 2, '2026-05-05', NULL, 'Cek kelembapan'), (6, 2, 4, '2026-01-10', '2026-01-30', 'Ganti bingkai'), (7, 8, 2, '2026-05-07', NULL, 'Ganti kaca pelindung');",
+  "nodes": [
+    {
+      "key": "n1",
+      "type": "mission",
+      "title": "Buka arsip Ruang Timur",
+      "topic": "SELECT, WHERE, dan ||",
+      "bukti": "Label lukisan di Ruang Timur",
+      "cerita": "Lukisan palsu itu tergantung di Ruang Timur. Kura mau mencocokkan label di dinding dengan arsip.",
+      "pelajaran": "SELECT memilih kolom dan WHERE menyaring baris. Di PostgreSQL, teks dalam kutip peka huruf besar kecil, jadi 'ruang timur' tidak sama dengan 'Ruang Timur'. Dua teks digabung dengan ||.",
+      "contoh": {
+        "bagian": [
+          {
+            "kode": "SELECT nama || ' (' || jabatan || ')' AS petugas",
+            "arti": "Menggabungkan nama dan jabatan jadi satu kolom bernama petugas."
+          },
+          {
+            "kode": "FROM petugas",
+            "arti": "Mengambil data dari tabel petugas."
+          },
+          {
+            "kode": "WHERE shift = 'Malam'",
+            "arti": "Hanya petugas shift Malam, ditulis persis dengan huruf besar M."
+          }
+        ]
+      }
+    },
+    {
+      "key": "n2",
+      "type": "mission",
+      "title": "Lukisan tanpa pemeriksaan",
+      "topic": "NULL dan IS NULL",
+      "bukti": "Daftar lukisan tanpa pemeriksaan ahli",
+      "cerita": "Lukisan palsu paling mudah disembunyikan kalau ahli tidak pernah memeriksanya. Kolom diperiksa kosong untuk lukisan seperti itu.",
+      "pelajaran": "NULL artinya nilainya tidak ada. NULL tidak pernah sama dengan apa pun, jadi = NULL selalu menghasilkan nol baris. Pakai IS NULL atau IS NOT NULL.",
+      "contoh": {
+        "bagian": [
+          {
+            "kode": "SELECT judul, diperiksa",
+            "arti": "Menampilkan judul dan tanggal pemeriksaan."
+          },
+          {
+            "kode": "FROM koleksi",
+            "arti": "Mengambil data dari tabel koleksi."
+          },
+          {
+            "kode": "WHERE diperiksa IS NOT NULL",
+            "arti": "Hanya lukisan yang sudah pernah diperiksa."
+          },
+          {
+            "kode": "ORDER BY diperiksa",
+            "arti": "Urut dari pemeriksaan paling lama."
+          }
+        ]
+      }
+    },
+    {
+      "key": "n3",
+      "type": "mission",
+      "title": "Jejak kartu malam itu",
+      "topic": "JOIN lewat relasi",
+      "bukti": "Log kartu Ruang Timur malam 9 Mei",
+      "cerita": "Log akses hanya mencatat petugas_id. Nama petugasnya ada di tabel lain, dan relasi menyambungkan keduanya.",
+      "pelajaran": "Kolom akses_ruang.petugas_id merujuk ke petugas.id. JOIN ... ON menyambungkan dua tabel lewat relasi itu, jadi kita bisa membaca nama, bukan cuma angka. Huruf a dan p adalah alias tabel supaya query lebih pendek.",
+      "contoh": {
+        "bagian": [
+          {
+            "kode": "SELECT p.nama, a.ruang",
+            "arti": "Nama dari tabel petugas, ruang dari tabel akses_ruang."
+          },
+          {
+            "kode": "FROM akses_ruang a",
+            "arti": "Tabel log akses, diberi alias a."
+          },
+          {
+            "kode": "JOIN petugas p ON p.id = a.petugas_id",
+            "arti": "Menyambungkan tiap log ke petugas pemilik kartunya."
+          },
+          {
+            "kode": "WHERE p.shift = 'Pagi'",
+            "arti": "Hanya akses milik petugas shift Pagi."
+          }
+        ]
+      }
+    },
+    {
+      "key": "n4",
+      "type": "chest",
+      "coins": 5
+    },
+    {
+      "key": "n5",
+      "type": "mission",
+      "title": "Rekap jam malam",
+      "topic": "COUNT(*) FILTER dan string_agg",
+      "bukti": "Rekap akses malam tiap petugas",
+      "cerita": "Kura mau tahu siapa yang paling sering keluar masuk ruang pameran, dan berapa kali di antaranya terjadi malam itu.",
+      "pelajaran": "FILTER (WHERE ...) di belakang fungsi agregat hanya menghitung baris yang lolos syarat, jadi satu query bisa menghitung dua hal sekaligus. string_agg menggabungkan banyak baris jadi satu teks. Keduanya fitur PostgreSQL.",
+      "contoh": {
+        "bagian": [
+          {
+            "kode": "SELECT ruang,",
+            "arti": "Satu baris untuk tiap ruang."
+          },
+          {
+            "kode": "string_agg(judul, ' / ' ORDER BY judul) AS daftar",
+            "arti": "Semua judul di ruang itu digabung jadi satu teks, urut A sampai Z."
+          },
+          {
+            "kode": "FROM koleksi",
+            "arti": "Mengambil data dari tabel koleksi."
+          },
+          {
+            "kode": "GROUP BY ruang",
+            "arti": "Mengelompokkan lukisan per ruang."
+          }
+        ]
+      }
+    },
+    {
+      "key": "n6",
+      "type": "boss",
+      "title": "Interogasi",
+      "bukti": "Catatan restorasi yang belum selesai",
+      "cerita": "Lukisan yang sedang direstorasi bisa dibawa ke studio tanpa dicurigai. Cari restorasi yang belum selesai untuk lukisan di Ruang Timur.",
+      "pelajaran": "Tiga tabel bisa disambung berantai: restorasi ke petugas, lalu restorasi ke koleksi. Syarat dari tabel yang berbeda digabung dengan AND."
+    }
+  ],
+  "questions": [
+    {
+      "node": "n1",
+      "type": "pilih",
+      "prompt": "Di PostgreSQL, tanda apa yang menggabungkan dua teks, misalnya judul dan pelukis?",
+      "options": ["+", "||", "&", "&&"],
+      "answerIndex": 1,
+      "hints": [
+        "Tandanya terdiri dari dua karakter yang sama.",
+        "Di MySQL tanda ini berarti OR, tapi di PostgreSQL artinya gabung teks.",
+        "Dua garis tegak."
+      ],
+      "explanation": "|| menggabungkan teks di PostgreSQL, misalnya judul || ' karya ' || pelukis. Tanda + hanya untuk angka."
+    },
+    {
+      "node": "n1",
+      "type": "lengkapi",
+      "prompt": "Lengkapi query untuk menampilkan judul lukisan di Ruang Barat.",
+      "template": "SELECT judul ___ koleksi ___ ruang = 'Ruang Barat'",
+      "bank": ["FROM", "WHERE", "ON", "SET"],
+      "answer": [0, 1],
+      "hints": [
+        "Setelah kolom, sebut tabelnya.",
+        "Nama tabel ditulis setelah FROM.",
+        "Syarat baris ditulis setelah WHERE."
+      ],
+      "explanation": "SELECT kolom FROM tabel WHERE syarat. ON milik JOIN dan SET milik UPDATE."
+    },
+    {
+      "node": "n1",
+      "type": "write",
+      "prompt": "Tampilkan satu kolom bernama label untuk lukisan di 'Ruang Timur'. Isinya judul, lalu ' karya ', lalu pelukis. Contoh: Bukit Kapur karya Hendro Laksono.",
+      "boleh": ["SELECT"],
+      "wajib": ["WHERE"],
+      "aturanKolom": "tepat",
+      "answer": "SELECT judul || ' karya ' || pelukis AS label FROM koleksi WHERE ruang = 'Ruang Timur'",
+      "pemeriksa": null,
+      "hints": [
+        "Gabungkan dua kolom dan sepotong teks dengan ||.",
+        "Beri nama kolomnya dengan AS label, lalu saring ruangnya.",
+        "SELECT judul || ' karya ' || ___ AS label FROM koleksi WHERE ruang = 'Ruang Timur'"
+      ],
+      "explanation": "judul || ' karya ' || pelukis menggabungkan tiga bagian jadi satu teks. Label Senja di Pelabuhan di dinding sama dengan arsip, jadi yang ditukar lukisannya."
+    },
+    {
+      "node": "n2",
+      "type": "pilih",
+      "prompt": "Query SELECT judul FROM koleksi WHERE diperiksa = NULL dijalankan. Apa hasilnya?",
+      "options": [
+        "Semua lukisan yang belum diperiksa",
+        "Nol baris",
+        "Semua lukisan",
+        "Muncul galat"
+      ],
+      "answerIndex": 1,
+      "hints": [
+        "NULL bukan nilai, melainkan tanda bahwa nilainya tidak ada.",
+        "Membandingkan apa pun dengan NULL memakai = tidak pernah bernilai benar.",
+        "Query-nya jalan, tapi tidak ada baris yang lolos."
+      ],
+      "explanation": "= NULL tidak pernah benar, jadi hasilnya nol baris tanpa galat. Untuk mencari nilai kosong, pakai IS NULL."
+    },
+    {
+      "node": "n2",
+      "type": "salah",
+      "prompt": "Query ini dimaksudkan untuk mencari lukisan yang belum pernah diperiksa, tapi hasilnya kosong. Ketuk bagian yang salah.",
+      "tokens": [
+        "SELECT",
+        "judul",
+        "FROM",
+        "koleksi",
+        "WHERE",
+        "diperiksa",
+        "= NULL"
+      ],
+      "wrongIndex": 6,
+      "options": ["IS NULL", "== NULL", "= 'NULL'"],
+      "fixIndex": 0,
+      "hints": [
+        "Bagian yang salah ada di syarat WHERE.",
+        "Masalahnya ada pada cara membandingkan dengan NULL.",
+        "NULL dicek dengan IS, bukan dengan tanda sama dengan."
+      ],
+      "explanation": "diperiksa IS NULL mencari baris tanpa tanggal pemeriksaan. 'NULL' dengan kutip adalah teks biasa, bukan NULL."
+    },
+    {
+      "node": "n2",
+      "type": "write",
+      "prompt": "Tampilkan judul dan ruang dari koleksi yang belum pernah diperiksa.",
+      "boleh": ["SELECT"],
+      "wajib": ["IS NULL"],
+      "aturanKolom": "minimal",
+      "answer": "SELECT judul, ruang FROM koleksi WHERE diperiksa IS NULL",
+      "pemeriksa": null,
+      "hints": [
+        "Lukisan yang belum diperiksa punya nilai NULL di kolom diperiksa.",
+        "Pakai WHERE diperiksa IS NULL.",
+        "SELECT judul, ruang FROM koleksi WHERE diperiksa IS ___"
+      ],
+      "explanation": "IS NULL menemukan tiga lukisan tanpa pemeriksaan. Dua di Ruang Timur, termasuk Senja di Pelabuhan."
+    },
+    {
+      "node": "n3",
+      "type": "pilih",
+      "prompt": "Kolom akses_ruang.petugas_id merujuk ke kolom apa?",
+      "options": ["petugas.nama", "petugas.id", "koleksi.id", "akses_ruang.id"],
+      "answerIndex": 1,
+      "hints": [
+        "Namanya memberi petunjuk: petugas, lalu id.",
+        "Kolom yang dirujuk biasanya kunci utama tabel lain.",
+        "Tabel petugas, kolom id."
+      ],
+      "explanation": "petugas_id menyimpan id dari tabel petugas. Karena itu JOIN-nya ditulis ON p.id = a.petugas_id."
+    },
+    {
+      "node": "n3",
+      "type": "susun",
+      "prompt": "Susun potongan berikut menjadi query nama petugas dan waktu masuk ke Ruang Barat.",
+      "pieces": [
+        "ON p.id = a.petugas_id",
+        "FROM akses_ruang a",
+        "WHERE a.ruang = 'Ruang Barat'",
+        "SELECT p.nama, a.masuk",
+        "JOIN petugas p"
+      ],
+      "answer": [
+        "SELECT p.nama, a.masuk",
+        "FROM akses_ruang a",
+        "JOIN petugas p",
+        "ON p.id = a.petugas_id",
+        "WHERE a.ruang = 'Ruang Barat'"
+      ],
+      "hints": [
+        "Mulai dengan SELECT, lalu FROM.",
+        "JOIN ditulis setelah FROM, dan ON langsung setelah JOIN.",
+        "WHERE ditulis paling akhir."
+      ],
+      "explanation": "Urutannya SELECT, FROM, JOIN ... ON, lalu WHERE. Syarat ON menyambungkan tabel, syarat WHERE menyaring hasilnya."
+    },
+    {
+      "node": "n3",
+      "type": "write",
+      "prompt": "Tampilkan nama petugas dan waktu masuk untuk akses ke 'Ruang Timur' antara '2026-05-09 22:00' dan '2026-05-10 06:00', urut dari paling awal. Kolomnya nama dan masuk.",
+      "boleh": ["SELECT"],
+      "wajib": ["JOIN"],
+      "aturanKolom": "minimal",
+      "answer": "SELECT p.nama, a.masuk FROM akses_ruang a JOIN petugas p ON p.id = a.petugas_id WHERE a.ruang = 'Ruang Timur' AND a.masuk BETWEEN '2026-05-09 22:00' AND '2026-05-10 06:00' ORDER BY a.masuk",
+      "pemeriksa": null,
+      "hints": [
+        "Ambil log dari akses_ruang, lalu sambungkan ke petugas untuk mendapat namanya.",
+        "Saring ruang dan rentang waktu dengan BETWEEN, lalu ORDER BY a.masuk.",
+        "SELECT p.nama, a.masuk FROM akses_ruang a JOIN petugas p ON p.id = a.petugas_id WHERE a.ruang = 'Ruang Timur' AND a.masuk BETWEEN ___ ORDER BY a.masuk"
+      ],
+      "explanation": "JOIN membuat nama petugas terbaca. Malam itu Dimas masuk Ruang Timur dua kali, pukul 23.40 dan 01.15. Sinta dan Joko masing-masing sekali."
+    },
+    {
+      "node": "n5",
+      "type": "pilih",
+      "prompt": "COUNT(*) FILTER (WHERE shift = 'Malam') menghitung apa?",
+      "options": [
+        "Semua baris di kelompok itu",
+        "Hanya baris dengan shift Malam",
+        "Baris yang shift-nya bukan Malam",
+        "Jumlah kolom tabel"
+      ],
+      "answerIndex": 1,
+      "hints": [
+        "FILTER menyaring sebelum menghitung.",
+        "Yang dihitung hanya baris yang lolos syarat di dalam kurung.",
+        "Syaratnya shift = 'Malam'."
+      ],
+      "explanation": "FILTER membuat COUNT hanya menghitung baris yang lolos syarat. Baris lain tetap ada untuk agregat lain di query yang sama."
+    },
+    {
+      "node": "n5",
+      "type": "lengkapi",
+      "prompt": "Lengkapi query untuk daftar judul lukisan tiap pelukis, urut A sampai Z.",
+      "template": "SELECT pelukis, ___(judul, ', ' ___ judul) AS karya FROM koleksi GROUP BY pelukis",
+      "bank": ["string_agg", "ORDER BY", "COUNT", "GROUP BY"],
+      "answer": [0, 1],
+      "hints": [
+        "Fungsi yang dicari menggabungkan banyak teks jadi satu.",
+        "Urutan di dalam fungsi ditulis dengan kata yang sama seperti mengurutkan hasil.",
+        "string_agg(kolom, pemisah ORDER BY kolom)."
+      ],
+      "explanation": "string_agg(judul, ', ' ORDER BY judul) menggabungkan judul tiap pelukis jadi satu teks yang urut."
+    },
+    {
+      "node": "n5",
+      "type": "pasang",
+      "prompt": "Pasangkan tiap sintaks PostgreSQL dengan fungsinya.",
+      "kiri": [
+        "||",
+        "IS NULL",
+        "COUNT(*) FILTER (WHERE ...)",
+        "string_agg(kolom, ', ')"
+      ],
+      "kanan": [
+        "Menghitung baris yang lolos syarat",
+        "Menggabungkan dua teks",
+        "Menggabungkan banyak baris jadi satu teks",
+        "Mencari nilai yang kosong"
+      ],
+      "answer": [1, 3, 0, 2],
+      "hints": [
+        "|| sudah dipakai di misi label.",
+        "IS NULL dipakai untuk lukisan yang belum diperiksa.",
+        "FILTER menghitung, string_agg menggabungkan."
+      ],
+      "explanation": "|| menggabungkan teks, IS NULL mencari nilai kosong, FILTER menyaring sebelum agregat menghitung, dan string_agg merangkum banyak baris jadi satu teks."
+    },
+    {
+      "node": "n5",
+      "type": "write",
+      "prompt": "Untuk tiap petugas yang punya log akses, tampilkan nama, total semua aksesnya sebagai total, dan jumlah akses antara '2026-05-09 22:00' dan '2026-05-10 06:00' sebagai malam.",
+      "boleh": ["SELECT"],
+      "wajib": ["FILTER", "GROUP BY"],
+      "aturanKolom": "minimal",
+      "answer": "SELECT p.nama, COUNT(*) AS total, COUNT(*) FILTER (WHERE a.masuk BETWEEN '2026-05-09 22:00' AND '2026-05-10 06:00') AS malam FROM petugas p JOIN akses_ruang a ON a.petugas_id = p.id GROUP BY p.nama",
+      "pemeriksa": null,
+      "hints": [
+        "Sambungkan petugas ke akses_ruang, lalu kelompokkan per nama.",
+        "Hitung dua kali: COUNT(*) untuk semua, dan COUNT(*) FILTER (WHERE ...) untuk yang malam.",
+        "SELECT p.nama, COUNT(*) AS total, COUNT(*) FILTER (WHERE a.masuk BETWEEN ___) AS malam FROM petugas p JOIN akses_ruang a ON a.petugas_id = p.id GROUP BY p.nama"
+      ],
+      "explanation": "Satu query menghitung total dan akses malam sekaligus. Hanya Joko, Dimas, dan Sinta yang keluar masuk ruang pameran malam itu."
+    },
+    {
+      "node": "n6",
+      "type": "write",
+      "prompt": "Tampilkan nama petugas dan judul lukisan untuk restorasi yang belum selesai (selesai bernilai NULL) pada lukisan di 'Ruang Timur'.",
+      "boleh": ["SELECT"],
+      "wajib": ["JOIN", "IS NULL"],
+      "aturanKolom": "minimal",
+      "answer": "SELECT p.nama, k.judul FROM restorasi r JOIN petugas p ON p.id = r.petugas_id JOIN koleksi k ON k.id = r.koleksi_id WHERE r.selesai IS NULL AND k.ruang = 'Ruang Timur'",
+      "pemeriksa": null,
+      "hints": [
+        "Gabungkan tiga tabel: restorasi, petugas, dan koleksi.",
+        "Dua syarat: r.selesai IS NULL dan k.ruang = 'Ruang Timur'.",
+        "SELECT p.nama, k.judul FROM restorasi r JOIN petugas p ON p.id = r.petugas_id JOIN koleksi k ON k.id = r.koleksi_id WHERE r.selesai IS NULL AND ___"
+      ],
+      "explanation": "Dua restorasi di Ruang Timur belum selesai: Senja di Pelabuhan oleh Dimas dan Gadis Berkebaya oleh Maya. Hanya Dimas yang masuk Ruang Timur malam itu."
+    }
+  ]
+}

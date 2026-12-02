@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Fragment, useEffect, useRef, useState } from "react";
 import { AppShell } from "@/features/app-shell/components/app-shell";
 import { Sheet } from "@/features/app-shell/components/sheet";
+import { COURSES, findCourse } from "@/features/course/data";
 import { useTRPC } from "@/trpc/client";
 
 type Status = "semua" | "aktif" | "selesai" | "terkunci" | "arsip";
@@ -109,7 +110,7 @@ export function BerkasView() {
   const filterActive = status !== "semua" || course !== null;
   const filterLabel = [
     status !== "semua" ? STATUS_LABEL[status] : null,
-    course ? "SQL Dasar" : null,
+    course ? (findCourse(course)?.name ?? course) : null,
   ]
     .filter(Boolean)
     .join(", ");
@@ -367,18 +368,21 @@ function FilterSheet({
         >
           Semua
         </button>
-        <button
-          type="button"
-          aria-pressed={course === "sql"}
-          onClick={() => setCourse("sql")}
-          className="min-h-11 rounded-full border-[1.5px] px-3.5 font-body text-[15px] font-semibold"
-          style={{
-            borderColor: course === "sql" ? "#4F46E5" : "#E4E1F0",
-            background: course === "sql" ? "#EEEDFD" : "#fff",
-          }}
-        >
-          SQL Dasar
-        </button>
+        {COURSES.map((c) => (
+          <button
+            key={c.id}
+            type="button"
+            aria-pressed={course === c.id}
+            onClick={() => setCourse(c.id)}
+            className="min-h-11 rounded-full border-[1.5px] px-3.5 font-body text-[15px] font-semibold"
+            style={{
+              borderColor: course === c.id ? "#4F46E5" : "#E4E1F0",
+              background: course === c.id ? "#EEEDFD" : "#fff",
+            }}
+          >
+            {c.name}
+          </button>
+        ))}
       </div>
       <div className="mt-6 grid grid-cols-2 gap-2.5">
         <button

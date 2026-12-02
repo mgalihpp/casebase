@@ -18,6 +18,8 @@ casebase/
     08-sandi-di-pesan-rahasia.json
     09-arsip-dari-nol.json
     10-dalang-di-balik-layar.json
+  pg/
+    01-lukisan-yang-tertukar.json
 ```
 
 ## Format
