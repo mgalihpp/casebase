@@ -26,10 +26,14 @@ function toRegExp(source: string, flags: string): RegExp {
     );
   }
   if ((source.match(/[*+{]/g) ?? []).length > 4) {
-    throw new MongoError("Regex terlalu rumit. Pakai pola yang lebih sederhana.");
+    throw new MongoError(
+      "Regex terlalu rumit. Pakai pola yang lebih sederhana.",
+    );
   }
   if (/[^imsx]/.test(flags)) {
-    throw new MongoError(`Opsi regex "${flags}" tidak dikenal. Pakai i untuk abaikan huruf besar.`);
+    throw new MongoError(
+      `Opsi regex "${flags}" tidak dikenal. Pakai i untuk abaikan huruf besar.`,
+    );
   }
   try {
     return new RegExp(source, flags.replace("x", ""));
@@ -58,7 +62,8 @@ function resolve(value: Value | undefined, parts: string[]): Value[] {
 export function getPath(doc: Doc, path: string): Value | undefined {
   let current: Value | undefined = doc;
   for (const part of path.split(".")) {
-    if (Array.isArray(current) && /^\d+$/.test(part)) current = current[Number(part)];
+    if (Array.isArray(current) && /^\d+$/.test(part))
+      current = current[Number(part)];
     else if (isPlainObject(current)) current = current[part];
     else return undefined;
   }
@@ -108,14 +113,23 @@ function typeRank(value: Value | undefined) {
   return 6;
 }
 
-export function compareValues(a: Value | undefined, b: Value | undefined): number {
+export function compareValues(
+  a: Value | undefined,
+  b: Value | undefined,
+): number {
   const ra = typeRank(a);
   const rb = typeRank(b);
   if (ra !== rb) return ra - rb;
   if (typeof a === "number" && typeof b === "number") return a - b;
-  if (typeof a === "string" && typeof b === "string") return a < b ? -1 : a > b ? 1 : 0;
-  if (typeof a === "boolean" && typeof b === "boolean") return Number(a) - Number(b);
-  return JSON.stringify(a) < JSON.stringify(b) ? -1 : JSON.stringify(a) > JSON.stringify(b) ? 1 : 0;
+  if (typeof a === "string" && typeof b === "string")
+    return a < b ? -1 : a > b ? 1 : 0;
+  if (typeof a === "boolean" && typeof b === "boolean")
+    return Number(a) - Number(b);
+  return JSON.stringify(a) < JSON.stringify(b)
+    ? -1
+    : JSON.stringify(a) > JSON.stringify(b)
+      ? 1
+      : 0;
 }
 
 function deepEqual(a: Value | undefined, b: Value | undefined): boolean {
@@ -126,7 +140,10 @@ function deepEqual(a: Value | undefined, b: Value | undefined): boolean {
   if (isPlainObject(a) && isPlainObject(b)) {
     const ka = Object.keys(a);
     const kb = Object.keys(b);
-    return ka.length === kb.length && ka.every((k, i) => k === kb[i] && deepEqual(a[k], b[k]));
+    return (
+      ka.length === kb.length &&
+      ka.every((k, i) => k === kb[i] && deepEqual(a[k], b[k]))
+    );
   }
   return false;
 }
@@ -136,7 +153,9 @@ function deepEqual(a: Value | undefined, b: Value | undefined): boolean {
 // Nilai yang diuji: nilai di jalur, plus isi array bila nilainya array.
 function candidates(doc: Doc, path: string): Value[] {
   const values = resolve(doc, path.split("."));
-  return values.flatMap((value) => (Array.isArray(value) ? [value, ...value] : [value]));
+  return values.flatMap((value) =>
+    Array.isArray(value) ? [value, ...value] : [value],
+  );
 }
 
 function equalsCondition(values: Value[], cond: Value): boolean {
@@ -148,7 +167,11 @@ function equalsCondition(values: Value[], cond: Value): boolean {
   return values.some((value) => deepEqual(value, cond));
 }
 
-function sameKindCompare(values: Value[], cond: Value, test: (diff: number) => boolean) {
+function sameKindCompare(
+  values: Value[],
+  cond: Value,
+  test: (diff: number) => boolean,
+) {
   return values.some(
     (value) =>
       typeRank(value) === typeRank(cond) &&
@@ -176,7 +199,10 @@ function matchOperators(doc: Doc, path: string, ops: Doc): boolean {
         return sameKindCompare(values, arg, (d) => d <= 0);
       case "$in":
       case "$nin": {
-        if (!Array.isArray(arg)) throw new MongoError(`${op} butuh array, misalnya ${op}: ["Bandung", "Cimahi"].`);
+        if (!Array.isArray(arg))
+          throw new MongoError(
+            `${op} butuh array, misalnya ${op}: ["Bandung", "Cimahi"].`,
+          );
         const hit = arg.some((item) => equalsCondition(values, item));
         return op === "$in" ? hit : !hit;
       }
@@ -185,22 +211,35 @@ function matchOperators(doc: Doc, path: string, ops: Doc): boolean {
       case "$regex": {
         const options = typeof ops.$options === "string" ? ops.$options : "";
         const source = arg instanceof MongoRegex ? arg.source : arg;
-        if (typeof source !== "string") throw new MongoError("$regex butuh pola teks.");
-        return equalsCondition(values, new MongoRegex(source, options || (arg instanceof MongoRegex ? arg.flags : "")));
+        if (typeof source !== "string")
+          throw new MongoError("$regex butuh pola teks.");
+        return equalsCondition(
+          values,
+          new MongoRegex(
+            source,
+            options || (arg instanceof MongoRegex ? arg.flags : ""),
+          ),
+        );
       }
       case "$options":
         return true;
       case "$not":
         if (arg instanceof MongoRegex) return !equalsCondition(values, arg);
-        if (!isOperatorObject(arg)) throw new MongoError("$not butuh operator, misalnya $not: { $gt: 5 }.");
+        if (!isOperatorObject(arg))
+          throw new MongoError(
+            "$not butuh operator, misalnya $not: { $gt: 5 }.",
+          );
         return !matchOperators(doc, path, arg);
       case "$size":
-        return raw.some((value) => Array.isArray(value) && value.length === arg);
+        return raw.some(
+          (value) => Array.isArray(value) && value.length === arg,
+        );
       case "$all":
         if (!Array.isArray(arg)) throw new MongoError("$all butuh array.");
         return arg.every((item) => equalsCondition(values, item));
       case "$elemMatch":
-        if (!isPlainObject(arg)) throw new MongoError("$elemMatch butuh objek syarat.");
+        if (!isPlainObject(arg))
+          throw new MongoError("$elemMatch butuh objek syarat.");
         return raw.some(
           (value) =>
             Array.isArray(value) &&
@@ -211,24 +250,32 @@ function matchOperators(doc: Doc, path: string, ops: Doc): boolean {
             ),
         );
       default:
-        throw new MongoError(`Operator ${op} belum dikenal di mesin latihan ini.`);
+        throw new MongoError(
+          `Operator ${op} belum dikenal di mesin latihan ini.`,
+        );
     }
   });
 }
 
 export function matches(doc: Doc, filter: Value): boolean {
-  if (!isPlainObject(filter)) throw new MongoError("Filter harus berupa objek, misalnya { kota: \"Bandung\" }.");
+  if (!isPlainObject(filter))
+    throw new MongoError(
+      'Filter harus berupa objek, misalnya { kota: "Bandung" }.',
+    );
   return Object.entries(filter).every(([key, cond]) => {
     if (key === "$and" || key === "$or" || key === "$nor") {
       if (!Array.isArray(cond) || cond.length === 0) {
-        throw new MongoError(`${key} butuh array berisi syarat, misalnya ${key}: [{ a: 1 }, { b: 2 }].`);
+        throw new MongoError(
+          `${key} butuh array berisi syarat, misalnya ${key}: [{ a: 1 }, { b: 2 }].`,
+        );
       }
       const results = cond.map((sub) => matches(doc, sub));
       if (key === "$and") return results.every(Boolean);
       if (key === "$or") return results.some(Boolean);
       return !results.some(Boolean);
     }
-    if (key.startsWith("$")) throw new MongoError(`Operator ${key} belum dikenal di posisi ini.`);
+    if (key.startsWith("$"))
+      throw new MongoError(`Operator ${key} belum dikenal di posisi ini.`);
     if (isOperatorObject(cond)) return matchOperators(doc, key, cond);
     return equalsCondition(candidates(doc, key), cond);
   });
@@ -238,7 +285,8 @@ export function matches(doc: Doc, filter: Value): boolean {
 
 function numberArg(value: Value | undefined, op: string): number | null {
   if (value === null || value === undefined) return null;
-  if (typeof value !== "number") throw new MongoError(`${op} hanya bisa untuk angka.`);
+  if (typeof value !== "number")
+    throw new MongoError(`${op} hanya bisa untuk angka.`);
   return value;
 }
 
@@ -252,37 +300,49 @@ export function evalExpr(doc: Doc, expr: Value): Value {
   if (keys.length === 1 && (keys[0] as string).startsWith("$")) {
     const op = keys[0] as string;
     const arg = expr[op] as Value;
-    const list = () => (Array.isArray(arg) ? arg : [arg]).map((item) => evalExpr(doc, item));
+    const list = () =>
+      (Array.isArray(arg) ? arg : [arg]).map((item) => evalExpr(doc, item));
     switch (op) {
       case "$literal":
         return arg;
       case "$add":
       case "$sum": {
         const nums = list().map((v) => numberArg(v, op));
-        return nums.some((n) => n === null) ? (op === "$sum" ? nums.reduce<number>((s, n) => s + (n ?? 0), 0) : null) : nums.reduce<number>((s, n) => s + (n as number), 0);
+        return nums.some((n) => n === null)
+          ? op === "$sum"
+            ? nums.reduce<number>((s, n) => s + (n ?? 0), 0)
+            : null
+          : nums.reduce<number>((s, n) => s + (n as number), 0);
       }
       case "$multiply": {
         const nums = list().map((v) => numberArg(v, op));
-        return nums.some((n) => n === null) ? null : nums.reduce<number>((s, n) => s * (n as number), 1);
+        return nums.some((n) => n === null)
+          ? null
+          : nums.reduce<number>((s, n) => s * (n as number), 1);
       }
       case "$subtract":
       case "$divide": {
         const [a, b] = list().map((v) => numberArg(v, op));
-        if (a === null || a === undefined || b === null || b === undefined) return null;
-        if (op === "$divide" && b === 0) throw new MongoError("Tidak bisa membagi dengan nol.");
+        if (a === null || a === undefined || b === null || b === undefined)
+          return null;
+        if (op === "$divide" && b === 0)
+          throw new MongoError("Tidak bisa membagi dengan nol.");
         return op === "$subtract" ? a - b : a / b;
       }
       case "$concat": {
         const parts = list();
         if (parts.some((p) => p === null)) return null;
-        if (parts.some((p) => typeof p !== "string")) throw new MongoError("$concat hanya bisa menggabung teks.");
+        if (parts.some((p) => typeof p !== "string"))
+          throw new MongoError("$concat hanya bisa menggabung teks.");
         return parts.join("");
       }
       case "$toUpper":
       case "$toLower": {
         const [text] = list();
         if (text === null || text === undefined) return "";
-        return op === "$toUpper" ? String(text).toUpperCase() : String(text).toLowerCase();
+        return op === "$toUpper"
+          ? String(text).toUpperCase()
+          : String(text).toLowerCase();
       }
       case "$size": {
         const [items] = list();
@@ -290,17 +350,22 @@ export function evalExpr(doc: Doc, expr: Value): Value {
         return items.length;
       }
       default:
-        throw new MongoError(`Operator ${op} belum dikenal di mesin latihan ini.`);
+        throw new MongoError(
+          `Operator ${op} belum dikenal di mesin latihan ini.`,
+        );
     }
   }
-  return Object.fromEntries(keys.map((key) => [key, evalExpr(doc, expr[key] as Value)]));
+  return Object.fromEntries(
+    keys.map((key) => [key, evalExpr(doc, expr[key] as Value)]),
+  );
 }
 
 /* ---------- proyeksi, urutan ---------- */
 
 export function project(docs: Doc[], spec: Value | undefined): Doc[] {
   if (spec === undefined || spec === null) return docs;
-  if (!isPlainObject(spec)) throw new MongoError("Proyeksi harus berupa objek, misalnya { nama: 1 }.");
+  if (!isPlainObject(spec))
+    throw new MongoError("Proyeksi harus berupa objek, misalnya { nama: 1 }.");
   const entries = Object.entries(spec);
   if (entries.length === 0) return docs;
   const flag = (v: Value) => v === 1 || v === true;
@@ -329,17 +394,23 @@ export function project(docs: Doc[], spec: Value | undefined): Doc[] {
         if (value !== undefined) setPath(out, key, clone(value));
       } else setPath(out, key, evalExpr(doc, v));
     }
-    if (!hideId && spec._id !== undefined && !flag(spec._id) && !off(spec._id)) out._id = evalExpr(doc, spec._id);
+    if (!hideId && spec._id !== undefined && !flag(spec._id) && !off(spec._id))
+      out._id = evalExpr(doc, spec._id);
     return out;
   });
 }
 
 export function sortDocs(docs: Doc[], spec: Value | undefined): Doc[] {
   if (!isPlainObject(spec) || Object.keys(spec).length === 0) {
-    throw new MongoError("sort butuh objek, misalnya sort({ waktu: 1 }). 1 naik, -1 turun.");
+    throw new MongoError(
+      "sort butuh objek, misalnya sort({ waktu: 1 }). 1 naik, -1 turun.",
+    );
   }
   const keys = Object.entries(spec).map(([key, dir]) => {
-    if (dir !== 1 && dir !== -1) throw new MongoError(`Arah urutan untuk ${key} harus 1 (naik) atau -1 (turun).`);
+    if (dir !== 1 && dir !== -1)
+      throw new MongoError(
+        `Arah urutan untuk ${key} harus 1 (naik) atau -1 (turun).`,
+      );
     return [key, dir] as const;
   });
   return docs
@@ -356,7 +427,9 @@ export function sortDocs(docs: Doc[], spec: Value | undefined): Doc[] {
 
 export function count(value: Value | undefined, method: string): number {
   if (typeof value !== "number" || !Number.isInteger(value) || value < 0) {
-    throw new MongoError(`${method}() butuh angka bulat, misalnya ${method}(3).`);
+    throw new MongoError(
+      `${method}() butuh angka bulat, misalnya ${method}(3).`,
+    );
   }
   return value;
 }
@@ -370,7 +443,10 @@ function accumulate(op: string, arg: Value, group: Doc[]): Value {
   const present = values.filter((v) => v !== null && v !== undefined);
   switch (op) {
     case "$sum":
-      return values.reduce<number>((s, v) => s + (typeof v === "number" ? v : 0), 0);
+      return values.reduce<number>(
+        (s, v) => s + (typeof v === "number" ? v : 0),
+        0,
+      );
     case "$avg": {
       const nums = values.filter((v): v is number => typeof v === "number");
       return nums.length ? nums.reduce((s, v) => s + v, 0) / nums.length : null;
@@ -378,7 +454,15 @@ function accumulate(op: string, arg: Value, group: Doc[]): Value {
     case "$min":
     case "$max":
       if (!present.length) return null;
-      return present.reduce((best, v) => (op === "$min" ? compareValues(v, best) < 0 : compareValues(v, best) > 0) ? v : best);
+      return present.reduce((best, v) =>
+        (
+          op === "$min"
+            ? compareValues(v, best) < 0
+            : compareValues(v, best) > 0
+        )
+          ? v
+          : best,
+      );
     case "$first":
       return values[0] ?? null;
     case "$last":
@@ -386,7 +470,9 @@ function accumulate(op: string, arg: Value, group: Doc[]): Value {
     case "$push":
       return values;
     case "$addToSet":
-      return values.filter((v, i) => values.findIndex((w) => deepEqual(v, w)) === i);
+      return values.filter(
+        (v, i) => values.findIndex((w) => deepEqual(v, w)) === i,
+      );
     case "$count":
       return group.length;
     default:
@@ -396,7 +482,9 @@ function accumulate(op: string, arg: Value, group: Doc[]): Value {
 
 function groupStage(docs: Doc[], spec: Value): Doc[] {
   if (!isPlainObject(spec) || !("_id" in spec)) {
-    throw new MongoError("$group wajib punya _id, misalnya { _id: \"$kota\", total: { $sum: 1 } }.");
+    throw new MongoError(
+      '$group wajib punya _id, misalnya { _id: "$kota", total: { $sum: 1 } }.',
+    );
   }
   const groups = new Map<string, { id: Value; docs: Doc[] }>();
   for (const doc of docs) {
@@ -411,7 +499,9 @@ function groupStage(docs: Doc[], spec: Value): Doc[] {
     for (const [field, acc] of Object.entries(spec)) {
       if (field === "_id") continue;
       if (!isOperatorObject(acc) || Object.keys(acc).length !== 1) {
-        throw new MongoError(`Field ${field} di $group butuh akumulator, misalnya { $sum: 1 }.`);
+        throw new MongoError(
+          `Field ${field} di $group butuh akumulator, misalnya { $sum: 1 }.`,
+        );
       }
       const [op, arg] = Object.entries(acc)[0] as [string, Value];
       out[field] = accumulate(op, arg, group);
@@ -421,18 +511,29 @@ function groupStage(docs: Doc[], spec: Value): Doc[] {
 }
 
 function guard(docs: Doc[]) {
-  if (docs.length > MAX_DOCS) throw new MongoError("Hasil antaranya terlalu besar untuk mesin latihan ini.");
+  if (docs.length > MAX_DOCS)
+    throw new MongoError(
+      "Hasil antaranya terlalu besar untuk mesin latihan ini.",
+    );
   return docs;
 }
 
-export function aggregate(input: Doc[], pipeline: Value, collections: Collections): Doc[] {
+export function aggregate(
+  input: Doc[],
+  pipeline: Value,
+  collections: Collections,
+): Doc[] {
   if (!Array.isArray(pipeline)) {
-    throw new MongoError("aggregate butuh array tahap, misalnya aggregate([{ $match: { ... } }]).");
+    throw new MongoError(
+      "aggregate butuh array tahap, misalnya aggregate([{ $match: { ... } }]).",
+    );
   }
   let docs = input;
   for (const stage of pipeline) {
     if (!isPlainObject(stage) || Object.keys(stage).length !== 1) {
-      throw new MongoError("Setiap tahap pipeline berisi satu operator, misalnya { $match: { ... } }.");
+      throw new MongoError(
+        "Setiap tahap pipeline berisi satu operator, misalnya { $match: { ... } }.",
+      );
     }
     const [name, spec] = Object.entries(stage)[0] as [string, Value];
     switch (name) {
@@ -447,7 +548,8 @@ export function aggregate(input: Doc[], pipeline: Value, collections: Collection
         if (!isPlainObject(spec)) throw new MongoError(`${name} butuh objek.`);
         docs = docs.map((doc) => {
           const out = clone(doc);
-          for (const [key, expr] of Object.entries(spec)) setPath(out, key, evalExpr(doc, expr));
+          for (const [key, expr] of Object.entries(spec))
+            setPath(out, key, evalExpr(doc, expr));
           return out;
         });
         break;
@@ -464,14 +566,25 @@ export function aggregate(input: Doc[], pipeline: Value, collections: Collection
         docs = docs.slice(count(spec, "$skip"));
         break;
       case "$count":
-        if (typeof spec !== "string" || !spec) throw new MongoError("$count butuh nama field, misalnya { $count: \"total\" }.");
+        if (typeof spec !== "string" || !spec)
+          throw new MongoError(
+            '$count butuh nama field, misalnya { $count: "total" }.',
+          );
         docs = [{ [spec]: docs.length }];
         break;
       case "$unwind": {
-        const path = typeof spec === "string" ? spec : isPlainObject(spec) ? spec.path : null;
-        const keep = isPlainObject(spec) && spec.preserveNullAndEmptyArrays === true;
+        const path =
+          typeof spec === "string"
+            ? spec
+            : isPlainObject(spec)
+              ? spec.path
+              : null;
+        const keep =
+          isPlainObject(spec) && spec.preserveNullAndEmptyArrays === true;
         if (typeof path !== "string" || !path.startsWith("$")) {
-          throw new MongoError("$unwind butuh jalur field berawalan $, misalnya { $unwind: \"$label\" }.");
+          throw new MongoError(
+            '$unwind butuh jalur field berawalan $, misalnya { $unwind: "$label" }.',
+          );
         }
         const field = path.slice(1);
         docs = guard(
@@ -479,7 +592,11 @@ export function aggregate(input: Doc[], pipeline: Value, collections: Collection
             const value = getPath(doc, field);
             if (!Array.isArray(value) || value.length === 0) {
               if (keep) return [doc];
-              return Array.isArray(value) || value === undefined || value === null ? [] : [doc];
+              return Array.isArray(value) ||
+                value === undefined ||
+                value === null
+                ? []
+                : [doc];
             }
             return value.map((item) => {
               const out = clone(doc);
@@ -493,11 +610,19 @@ export function aggregate(input: Doc[], pipeline: Value, collections: Collection
       case "$lookup": {
         if (!isPlainObject(spec)) throw new MongoError("$lookup butuh objek.");
         const { from, localField, foreignField, as } = spec;
-        if (typeof from !== "string" || typeof localField !== "string" || typeof foreignField !== "string" || typeof as !== "string") {
-          throw new MongoError("$lookup butuh from, localField, foreignField, dan as.");
+        if (
+          typeof from !== "string" ||
+          typeof localField !== "string" ||
+          typeof foreignField !== "string" ||
+          typeof as !== "string"
+        ) {
+          throw new MongoError(
+            "$lookup butuh from, localField, foreignField, dan as.",
+          );
         }
         const other = collections.get(from);
-        if (!other) throw new MongoError(`Koleksi ${from} tidak ada di kasus ini.`);
+        if (!other)
+          throw new MongoError(`Koleksi ${from} tidak ada di kasus ini.`);
         docs = docs.map((doc) => {
           const local = candidates(doc, localField);
           const joined = other.filter((item) => {
@@ -511,7 +636,9 @@ export function aggregate(input: Doc[], pipeline: Value, collections: Collection
         break;
       }
       default:
-        throw new MongoError(`Tahap ${name} belum dikenal di mesin latihan ini.`);
+        throw new MongoError(
+          `Tahap ${name} belum dikenal di mesin latihan ini.`,
+        );
     }
   }
   return docs;

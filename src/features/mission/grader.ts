@@ -3,6 +3,7 @@ import "server-only";
 import type { z } from "zod";
 import type { CaseQuestion } from "@/features/course/schemas";
 import { judgeWrite } from "./judge";
+import { judgeMongoWrite } from "./mongo-judge";
 import { runSandbox } from "./sandbox";
 import type { answerInput } from "./schemas";
 
@@ -14,8 +15,12 @@ export async function gradeAnswer(
   question: CaseQuestion,
   seed: string,
   answer: Answer,
+  course = "sql",
 ): Promise<Verdict> {
   if (question.type === "write" && answer.type === "write") {
+    if (course === "mongo") {
+      return judgeMongoWrite(question, seed, answer.query);
+    }
     return judgeWrite(question, seed, answer.query, runSandbox);
   }
   if (question.type === "pilih" && answer.type === "pilih") {

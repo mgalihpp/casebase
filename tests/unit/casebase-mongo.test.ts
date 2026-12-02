@@ -51,7 +51,10 @@ describe("casebase mongo", () => {
         if (node.type === "chest") continue;
         expect(node.bukti, `${node.key} belum punya bukti`).toBeTruthy();
         expect(node.cerita, `${node.key} belum punya cerita`).toBeTruthy();
-        expect(node.pelajaran, `${node.key} belum punya pelajaran`).toBeTruthy();
+        expect(
+          node.pelajaran,
+          `${node.key} belum punya pelajaran`,
+        ).toBeTruthy();
         const questions = body.questions.filter((q) => q.node === node.key);
         if (node.type === "mission") {
           expect(questions.length).toBeGreaterThanOrEqual(3);

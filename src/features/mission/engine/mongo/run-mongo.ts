@@ -66,8 +66,8 @@ function insert(collections: Collections, statement: Statement) {
   if (!docs || !docs.every(isDoc)) {
     throw new MongoError(
       call.method === "insertMany"
-        ? "insertMany butuh array dokumen, misalnya insertMany([{ nama: \"A\" }])."
-        : "insertOne butuh satu dokumen, misalnya insertOne({ nama: \"A\" }).",
+        ? 'insertMany butuh array dokumen, misalnya insertMany([{ nama: "A" }]).'
+        : 'insertOne butuh satu dokumen, misalnya insertOne({ nama: "A" }).',
     );
   }
   const target = collections.get(statement.collection) ?? [];
@@ -83,33 +83,47 @@ function read(collections: Collections, statement: Statement): Output {
   const [a, b] = first.args;
 
   if (first.method === "countDocuments") {
-    if (rest.length) throw new MongoError("countDocuments() tidak bisa disambung metode lain.");
-    return { scalar: source.filter((doc) => matches(doc, a ?? {})).length, column: "hasil" };
+    if (rest.length)
+      throw new MongoError(
+        "countDocuments() tidak bisa disambung metode lain.",
+      );
+    return {
+      scalar: source.filter((doc) => matches(doc, a ?? {})).length,
+      column: "hasil",
+    };
   }
   if (first.method === "distinct") {
     if (typeof a !== "string") {
-      throw new MongoError('distinct butuh nama field, misalnya distinct("kota").');
+      throw new MongoError(
+        'distinct butuh nama field, misalnya distinct("kota").',
+      );
     }
-    if (rest.length) throw new MongoError("distinct() tidak bisa disambung metode lain.");
+    if (rest.length)
+      throw new MongoError("distinct() tidak bisa disambung metode lain.");
     const seen: Value[] = [];
     for (const doc of source.filter((d) => matches(d, b ?? {}))) {
       const value = getPath(doc, a);
       for (const item of Array.isArray(value) ? value : [value]) {
         if (item === undefined) continue;
-        if (!seen.some((s) => JSON.stringify(s) === JSON.stringify(item))) seen.push(item);
+        if (!seen.some((s) => JSON.stringify(s) === JSON.stringify(item)))
+          seen.push(item);
       }
     }
     return { docs: seen.map((value) => ({ [a]: value })) };
   }
   if (first.method === "aggregate") {
-    if (rest.length) throw new MongoError("aggregate() tidak bisa disambung metode lain. Pakai tahap $sort atau $limit di dalam pipeline.");
+    if (rest.length)
+      throw new MongoError(
+        "aggregate() tidak bisa disambung metode lain. Pakai tahap $sort atau $limit di dalam pipeline.",
+      );
     return { docs: aggregate(source, a ?? [], collections) };
   }
 
   // find dan findOne
   let docs = source.filter((doc) => matches(doc, a ?? {}));
   if (first.method === "findOne") {
-    if (rest.length) throw new MongoError("findOne() tidak bisa disambung metode lain.");
+    if (rest.length)
+      throw new MongoError("findOne() tidak bisa disambung metode lain.");
     return { docs: project(docs.slice(0, 1), b) };
   }
   let sortSpec: Value | undefined;
@@ -117,37 +131,52 @@ function read(collections: Collections, statement: Statement): Output {
   let limit = 0;
   for (const call of rest) {
     if (!CURSOR_METHODS.includes(call.method)) {
-      throw new MongoError(`Metode ${call.method}() tidak bisa disambung setelah find().`);
+      throw new MongoError(
+        `Metode ${call.method}() tidak bisa disambung setelah find().`,
+      );
     }
     if (call.method === "sort") sortSpec = call.args[0];
     if (call.method === "skip") skip = count(call.args[0], "skip");
     if (call.method === "limit") limit = count(call.args[0], "limit");
-    if (call.method === "count") return { scalar: docs.length, column: "hasil" };
+    if (call.method === "count")
+      return { scalar: docs.length, column: "hasil" };
   }
   if (sortSpec !== undefined) docs = sortDocs(docs, sortSpec);
   docs = docs.slice(skip, limit ? skip + limit : undefined);
   return { docs: project(docs, b) };
 }
 
-function execute(collections: Collections, statement: Statement): Output | null {
+function execute(
+  collections: Collections,
+  statement: Statement,
+): Output | null {
   const [first] = statement.calls as [Call];
   if (WRITE_METHODS.includes(first.method)) {
-    if (statement.calls.length > 1) throw new MongoError(`${first.method}() tidak bisa disambung metode lain.`);
+    if (statement.calls.length > 1)
+      throw new MongoError(
+        `${first.method}() tidak bisa disambung metode lain.`,
+      );
     insert(collections, statement);
     return null;
   }
   if (READ_METHODS.includes(first.method)) return read(collections, statement);
   if (CURSOR_METHODS.includes(first.method)) {
-    throw new MongoError(`${first.method}() disambung setelah find(), misalnya db.${statement.collection}.find().${first.method}(...).`);
+    throw new MongoError(
+      `${first.method}() disambung setelah find(), misalnya db.${statement.collection}.find().${first.method}(...).`,
+    );
   }
-  throw new MongoError(`Metode ${first.method}() belum didukung di mesin latihan ini.`);
+  throw new MongoError(
+    `Metode ${first.method}() belum didukung di mesin latihan ini.`,
+  );
 }
 
 function buildSeed(seed: string): Collections {
   const collections: Collections = new Map();
   for (const statement of parseStatements(seed)) {
     if (!WRITE_METHODS.includes(statement.calls[0]?.method ?? "")) {
-      throw new MongoError("Seed hanya boleh berisi insertOne atau insertMany.");
+      throw new MongoError(
+        "Seed hanya boleh berisi insertOne atau insertMany.",
+      );
     }
     execute(collections, statement);
   }
@@ -178,7 +207,8 @@ function show(value: Value): unknown {
 function flatten(doc: Doc, prefix = "", out: [string, Value][] = []) {
   for (const [key, value] of Object.entries(doc)) {
     const name = prefix ? `${prefix}.${key}` : key;
-    if (isDoc(value) && Object.keys(value).length > 0) flatten(value, name, out);
+    if (isDoc(value) && Object.keys(value).length > 0)
+      flatten(value, name, out);
     else out.push([name, value]);
   }
   return out;
@@ -187,10 +217,13 @@ function flatten(doc: Doc, prefix = "", out: [string, Value][] = []) {
 export function toTable(docs: Doc[]) {
   const columns: string[] = [];
   const flat = docs.map((doc) => new Map(flatten(doc)));
-  for (const row of flat) for (const key of row.keys()) if (!columns.includes(key)) columns.push(key);
+  for (const row of flat)
+    for (const key of row.keys()) if (!columns.includes(key)) columns.push(key);
   return {
     columns,
-    rows: flat.map((row) => columns.map((col) => (row.has(col) ? show(row.get(col) as Value) : null))),
+    rows: flat.map((row) =>
+      columns.map((col) => (row.has(col) ? show(row.get(col) as Value) : null)),
+    ),
   };
 }
 
@@ -199,14 +232,22 @@ export function runMongo(seed: string, query: string): RunOutcome {
   try {
     const collections = buildSeed(seed);
     let last: Output | null = null;
-    for (const statement of parseStatements(query)) last = execute(collections, statement);
+    for (const statement of parseStatements(query))
+      last = execute(collections, statement);
     if (!last) return { ok: true, columns: [], rows: [] };
-    if ("scalar" in last) return { ok: true, columns: [last.column], rows: [[show(last.scalar)]] };
+    if ("scalar" in last)
+      return { ok: true, columns: [last.column], rows: [[show(last.scalar)]] };
     const table = toTable(last.docs);
-    return { ok: true, columns: table.columns, rows: table.rows.slice(0, MAX_ROWS) };
+    return {
+      ok: true,
+      columns: table.columns,
+      rows: table.rows.slice(0, MAX_ROWS),
+    };
   } catch (error) {
-    if (error instanceof MongoError) return { ok: false, message: error.message };
-    if (error instanceof RangeError) return { ok: false, message: "Query terlalu dalam atau terlalu besar." };
+    if (error instanceof MongoError)
+      return { ok: false, message: error.message };
+    if (error instanceof RangeError)
+      return { ok: false, message: "Query terlalu dalam atau terlalu besar." };
     return { ok: false, message: "Query gagal. Cek tulisanmu." };
   }
 }
@@ -216,7 +257,10 @@ export function mongoCommands(query: string): string[] {
   return parseStatements(query).map((s) => (s.calls[0] as Call).method);
 }
 
-export type Collection = { name: string; columns: { name: string; type: string }[] };
+export type Collection = {
+  name: string;
+  columns: { name: string; type: string }[];
+};
 
 function typeName(value: Value): string {
   if (value === null) return "null";
@@ -237,7 +281,10 @@ export function parseCollections(seed: string): Collection[] {
           if (!columns.has(key)) columns.set(key, typeName(value));
         }
       }
-      return { name, columns: [...columns].map(([column, type]) => ({ name: column, type })) };
+      return {
+        name,
+        columns: [...columns].map(([column, type]) => ({ name: column, type })),
+      };
     });
   } catch {
     return [];

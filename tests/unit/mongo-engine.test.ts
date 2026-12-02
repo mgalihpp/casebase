@@ -25,12 +25,19 @@ describe("runMongo", () => {
       ok: true,
       columns: ["_id", "nilai", "penerima.kota", "label"],
     });
-    expect(rows("db.paket.find()")[0]).toEqual(["A", 5, "Bandung", '["x", "y"]']);
+    expect(rows("db.paket.find()")[0]).toEqual([
+      "A",
+      5,
+      "Bandung",
+      '["x", "y"]',
+    ]);
   });
 
   it("menyaring dengan operator perbandingan, $in, dan $or", () => {
     expect(rows("db.paket.find({ nilai: { $gt: 10 } })").length).toBe(2);
-    expect(rows("db.paket.find({ nilai: { $gte: 5, $lt: 12 } })").length).toBe(1);
+    expect(rows("db.paket.find({ nilai: { $gte: 5, $lt: 12 } })").length).toBe(
+      1,
+    );
     expect(rows('db.paket.find({ _id: { $in: ["A", "C"] } })').length).toBe(2);
     expect(
       rows('db.paket.find({ $or: [{ nilai: 20 }, { _id: "A" }] })').length,
@@ -38,7 +45,9 @@ describe("runMongo", () => {
   });
 
   it("membaca field bersarang dan isi array", () => {
-    expect(rows('db.paket.find({ "penerima.kota": "Bandung" })').length).toBe(2);
+    expect(rows('db.paket.find({ "penerima.kota": "Bandung" })').length).toBe(
+      2,
+    );
     expect(rows('db.paket.find({ label: "y" })').length).toBe(2);
     expect(rows('db.paket.find({ label: ["y"] })').length).toBe(1);
     expect(rows("db.paket.find({ label: { $size: 0 } })")).toEqual([
@@ -65,9 +74,9 @@ describe("runMongo", () => {
       rows: [[2]],
     });
     expect(rows('db.paket.distinct("label")')).toEqual([["x"], ["y"]]);
-    expect(rows('db.paket.findOne({ nilai: { $gt: 1 } }, { _id: 1 })')).toEqual([
-      ["A"],
-    ]);
+    expect(rows("db.paket.findOne({ nilai: { $gt: 1 } }, { _id: 1 })")).toEqual(
+      [["A"]],
+    );
   });
 
   it("aggregate dengan $unwind, $group, $sort, dan $lookup", () => {
@@ -102,10 +111,14 @@ describe("runMongo", () => {
     expect(message("db.paket.find({ kota: Bandung })")).toMatch(/kutip/);
     expect(message("db.paket.find({ kota: 'Bandung })")).toMatch(/kutip/);
     expect(message("db.paket.find({ nilai: { $gt: 1 }")).toMatch(/ditutup/);
-    expect(message("db.paket.find({ nilai: { $besar: 1 } })")).toMatch(/\$besar/);
+    expect(message("db.paket.find({ nilai: { $besar: 1 } })")).toMatch(
+      /\$besar/,
+    );
     expect(message("db.paket.find().sort({ nilai: 2 })")).toMatch(/1 \(naik\)/);
     expect(message("db.paket.updateOne({}, {})")).toMatch(/belum didukung/);
-    expect(message("db.paket.find({ _id: /(a+)+b/ })")).toMatch(/grup berulang/);
+    expect(message("db.paket.find({ _id: /(a+)+b/ })")).toMatch(
+      /grup berulang/,
+    );
     expect(message("db.paket.find({}, { nilai: 1, label: 0 })")).toMatch(
       /mencampur/,
     );

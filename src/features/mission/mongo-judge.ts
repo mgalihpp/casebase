@@ -141,7 +141,8 @@ export function mongoKeywords(answer: string) {
   const found = new Set<string>();
   for (const word of KOSAKATA) {
     if (/^-?\d$/.test(word)) {
-      if (new RegExp(`(?<![\\w.-])${word}(?![\\w.])`).test(code)) found.add(word);
+      if (new RegExp(`(?<![\\w.-])${word}(?![\\w.])`).test(code))
+        found.add(word);
     } else if (pattern(word).test(code)) found.add(word);
   }
   return KOSAKATA.filter((word) => found.has(word));

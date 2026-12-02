@@ -188,7 +188,9 @@ class Parser {
     const calls: Call[] = [];
     while (this.isPunct(".")) {
       this.index++;
-      const method = this.ident("Setelah titik tulis nama metode, misalnya find.");
+      const method = this.ident(
+        "Setelah titik tulis nama metode, misalnya find.",
+      );
       this.expectPunct(
         "(",
         `Metode ${method} perlu tanda kurung, misalnya ${method}().`,
@@ -223,7 +225,8 @@ class Parser {
     this.index++;
     if (token.kind === "string") return token.text;
     if (token.kind === "number") return token.value;
-    if (token.kind === "regex") return new MongoRegex(token.source, token.flags);
+    if (token.kind === "regex")
+      return new MongoRegex(token.source, token.flags);
     if (token.kind === "ident") {
       if (token.text === "true") return true;
       if (token.text === "false") return false;
@@ -249,7 +252,10 @@ class Parser {
         );
       this.index++;
       // Kunci bertitik seperti penerima.kota tanpa kutip ikut dibaca utuh.
-      while (this.isPunct(".") && this.tokens[this.index + 1]?.kind === "ident") {
+      while (
+        this.isPunct(".") &&
+        this.tokens[this.index + 1]?.kind === "ident"
+      ) {
         key += `.${(this.tokens[this.index + 1] as { text: string }).text}`;
         this.index += 2;
       }

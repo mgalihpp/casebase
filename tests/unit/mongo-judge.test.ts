@@ -51,13 +51,17 @@ describe("judgeMongoWrite", () => {
 
   it("memeriksa metode yang diizinkan dan kata wajib lebih dulu", () => {
     expect(
-      judgeMongoWrite(question(), seed, 'db.paket.countDocuments({})'),
+      judgeMongoWrite(question(), seed, "db.paket.countDocuments({})"),
     ).toEqual({
       correct: false,
       message: "Metode countDocuments() belum dipakai di misi ini.",
     });
     expect(
-      judgeMongoWrite(question(), seed, "db.paket.find({ nilai: { $gte: 11 } })"),
+      judgeMongoWrite(
+        question(),
+        seed,
+        "db.paket.find({ nilai: { $gte: 11 } })",
+      ),
     ).toEqual({ correct: false, message: "Query belum memakai $gt." });
   });
 
@@ -101,22 +105,29 @@ describe("judgeMongoWrite", () => {
 
 describe("containsMongoKeyword", () => {
   it("mencocokkan operator dan jalur field, bukan isi teks", () => {
-    expect(containsMongoKeyword("db.a.find({ x: { $gt: 1 } })", "$gt")).toBe(true);
+    expect(containsMongoKeyword("db.a.find({ x: { $gt: 1 } })", "$gt")).toBe(
+      true,
+    );
     expect(containsMongoKeyword("db.a.find({ x: { $gte: 1 } })", "$gt")).toBe(
       false,
     );
     expect(containsMongoKeyword('db.a.find({ x: "$gt" })', "$gt")).toBe(false);
     expect(
-      containsMongoKeyword('db.a.find({ "penerima.kota": "A" })', "penerima.kota"),
+      containsMongoKeyword(
+        'db.a.find({ "penerima.kota": "A" })',
+        "penerima.kota",
+      ),
     ).toBe(true);
-    expect(containsMongoKeyword("db.a.find().sort({ x: 1 })", "sort")).toBe(true);
+    expect(containsMongoKeyword("db.a.find().sort({ x: 1 })", "sort")).toBe(
+      true,
+    );
   });
 });
 
 describe("isOrdered dan mongoKeywords", () => {
   it("mengenali sort() dan $sort", () => {
     expect(isOrdered("db.a.find().sort({ x: 1 })")).toBe(true);
-    expect(isOrdered('db.a.aggregate([{ $sort: { x: 1 } }])')).toBe(true);
+    expect(isOrdered("db.a.aggregate([{ $sort: { x: 1 } }])")).toBe(true);
     expect(isOrdered("db.a.find()")).toBe(false);
   });
 
@@ -125,9 +136,23 @@ describe("isOrdered dan mongoKeywords", () => {
       mongoKeywords(
         'db.scan.find({ gudang: "Cimahi", berat_kg: { $lt: 1 } }, { _id: 0 }).sort({ waktu: 1 })',
       ),
-    ).toEqual(["db", "find", "sort", "$lt", "_id", "{", "}", "(", ")", ":", ".", "1", "0"]);
-    expect(mongoKeywords("db.paket.find({ nilai: { $gt: 10000000 } })")).not.toContain(
+    ).toEqual([
+      "db",
+      "find",
+      "sort",
+      "$lt",
+      "_id",
+      "{",
+      "}",
+      "(",
+      ")",
+      ":",
+      ".",
+      "1",
       "0",
-    );
+    ]);
+    expect(
+      mongoKeywords("db.paket.find({ nilai: { $gt: 10000000 } })"),
+    ).not.toContain("0");
   });
 });

@@ -13,6 +13,10 @@ import {
 } from "@/components/ui/styles";
 import { findCourse } from "@/features/course/data";
 import { LABEL_SOAL, shouldShowBriefing } from "@/features/mission/briefing";
+import {
+  parseCollections,
+  runMongo,
+} from "@/features/mission/engine/mongo/run-mongo";
 import { type RunOutcome, runSql } from "@/features/mission/engine/run-sql";
 import { highlight, type Token } from "@/features/mission/highlight";
 import {
@@ -219,7 +223,10 @@ function MissionPlay({
   if (!meta) return null;
 
   const total = data.questions.length;
-  const tables = parseTables(data.case.seed);
+  const isMongo = data.course.id === "mongo";
+  const tables = isMongo
+    ? parseCollections(data.case.seed)
+    : parseTables(data.case.seed);
   const hintsUsed = data.hintsOpened.reduce(
     (sum, list) => sum + list.length,
     0,
@@ -302,7 +309,11 @@ function MissionPlay({
   async function handleRun() {
     if (!data) return;
     setRunning(true);
-    setRun(await runSql(data.case.seed, code));
+    setRun(
+      data.course.id === "mongo"
+        ? runMongo(data.case.seed, code)
+        : await runSql(data.case.seed, code),
+    );
     setRunning(false);
   }
 
@@ -964,7 +975,9 @@ function MissionPlay({
       <BottomSheet open={sheet === "skema"} onClose={closeSheet} title="Skema">
         <div className="flex flex-col gap-4">
           <p className="text-[15px] text-ink-soft">
-            Tabel dan kolom yang bisa dipakai di kasus ini.
+            {isMongo
+              ? "Koleksi dan field yang bisa dipakai di kasus ini."
+              : "Tabel dan kolom yang bisa dipakai di kasus ini."}
           </p>
           {tables.map((table) => (
             <div
