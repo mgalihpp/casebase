@@ -6,7 +6,7 @@ const nextConfig: NextConfig = {
   partialPrefetching: true,
   reactCompiler: true,
   serverExternalPackages: ["sql.js"],
-  allowedDevOrigins: ["127.0.0.1", "192.168.*.*"],
+  allowedDevOrigins: ["127.0.0.1"],
   turbopack: {
     rules: {
       "*.css": {
