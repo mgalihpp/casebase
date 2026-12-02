@@ -18,8 +18,10 @@ casebase/
     08-sandi-di-pesan-rahasia.json
     09-arsip-dari-nol.json
     10-dalang-di-balik-layar.json
-  pg/
+  pg/                        Kursus PostgreSQL bersama Kura
     01-lukisan-yang-tertukar.json
+  lite/                      Kursus SQLite bersama Lumi
+    01-ponsel-di-halte.json
 ```
 
 ## Format

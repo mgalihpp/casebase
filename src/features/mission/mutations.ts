@@ -100,7 +100,12 @@ export async function checkAnswer(
     });
   }
 
-  const verdict = await gradeAnswer(question, bundle.body.seed, answer);
+  const verdict = await gradeAnswer(
+    question,
+    bundle.body.seed,
+    answer,
+    bundle.body.course,
+  );
   const { nodeDone, advance } = checkRule({
     activeIndex,
     questionIndex,
