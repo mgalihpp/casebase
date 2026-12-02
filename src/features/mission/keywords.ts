@@ -36,6 +36,9 @@ const KOSAKATA = [
   "UPPER",
   "LENGTH",
   "strftime",
+  "string_agg",
+  "FILTER",
+  "datetime",
   "ROW_NUMBER",
   "RANK",
   "LAG",
@@ -52,6 +55,8 @@ const KOSAKATA = [
   "IN",
   "NOT IN",
   "LIKE",
+  "BETWEEN",
+  "GLOB",
   "IS NULL",
   "IS NOT NULL",
   "AND",
@@ -83,6 +88,7 @@ const KOSAKATA = [
   ">=",
   "<=",
   "-",
+  "||",
   ";",
 ];
 

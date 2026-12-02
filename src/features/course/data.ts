@@ -13,7 +13,7 @@ export const COURSES = [
   {
     id: "pg",
     name: "PostgreSQL",
-    abbr: "Kura",
+    abbr: "Pogi",
     color: "#336791",
     sub: "Relasi dan transaksi, Pogi si gajah",
     next: "Indeks yang Hilang",

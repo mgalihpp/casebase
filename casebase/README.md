@@ -18,7 +18,11 @@ casebase/
     08-sandi-di-pesan-rahasia.json
     09-arsip-dari-nol.json
     10-dalang-di-balik-layar.json
-  mongo/
+  pg/                        Kursus PostgreSQL bersama Pogi
+    01-lukisan-yang-tertukar.json
+  lite/                      Kursus SQLite bersama Lumi
+    01-ponsel-di-halte.json
+  mongo/                     Kursus MongoDB bersama Doku
     01-paket-tanpa-isi.json
 ```
 
