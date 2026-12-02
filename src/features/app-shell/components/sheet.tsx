@@ -1,6 +1,7 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect, useRef } from "react";
+import { trackKeyboardInset } from "@/lib/keyboard-inset";
 
 /** Lembar bawah dari desain: redup di belakang, panel naik dari bawah, dengan grip dan tombol tutup. */
 export function Sheet({
@@ -12,6 +13,12 @@ export function Sheet({
   onClose: () => void;
   children: ReactNode;
 }) {
+  const panel = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (panel.current) return trackKeyboardInset(panel.current);
+  }, []);
+
   return (
     <>
       <div
@@ -20,6 +27,7 @@ export function Sheet({
         aria-hidden="true"
       />
       <div
+        ref={panel}
         role="dialog"
         aria-modal="true"
         aria-label={title}
