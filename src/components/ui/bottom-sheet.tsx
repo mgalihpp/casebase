@@ -1,6 +1,7 @@
 "use client";
 
 import { type ReactNode, useEffect, useId, useRef } from "react";
+import { trackKeyboardInset } from "@/lib/keyboard-inset";
 
 type BottomSheetProps = {
   open: boolean;
@@ -36,12 +37,17 @@ export function BottomSheet({
     const previousOverflow = root.style.overflow;
     root.style.overflow = "hidden";
 
+    const stopTracking = panel.current
+      ? trackKeyboardInset(panel.current)
+      : undefined;
+
     function onKeyDown(event: KeyboardEvent) {
       if (event.key === "Escape") onCloseRef.current();
     }
     window.addEventListener("keydown", onKeyDown);
     return () => {
       window.removeEventListener("keydown", onKeyDown);
+      stopTracking?.();
       root.style.overflow = previousOverflow;
       returnTo?.focus();
     };
