@@ -1,9 +1,18 @@
+import {
+  siMongodb,
+  siMysql,
+  siPostgresql,
+  siRedis,
+  siSqlite,
+} from "simple-icons";
+
 // Lima kursus dan warnanya, sesuai Design System v2 (artifact SQL Quest Web Mobile).
 // `next` adalah judul Kasus 02 yang ditampilkan sebagai kartu terkunci di peta misi.
 // `sub` adalah keterangan singkat di sheet pilih kursus, sesuai desain.
 export const COURSES = [
   {
     id: "sql",
+    logo: siMysql,
     name: "SQL Dasar",
     abbr: "Dibi",
     color: "#00758F",
@@ -12,6 +21,7 @@ export const COURSES = [
   },
   {
     id: "pg",
+    logo: siPostgresql,
     name: "PostgreSQL",
     abbr: "Pogi",
     color: "#336791",
@@ -20,6 +30,7 @@ export const COURSES = [
   },
   {
     id: "mongo",
+    logo: siMongodb,
     name: "MongoDB",
     abbr: "Doku",
     color: "#00684A",
@@ -28,6 +39,7 @@ export const COURSES = [
   },
   {
     id: "redis",
+    logo: siRedis,
     name: "Redis",
     abbr: "Cici",
     color: "#DC382D",
@@ -36,6 +48,7 @@ export const COURSES = [
   },
   {
     id: "lite",
+    logo: siSqlite,
     name: "SQLite",
     abbr: "Lumi",
     color: "#0B6DB0",

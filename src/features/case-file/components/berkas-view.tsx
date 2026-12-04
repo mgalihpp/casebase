@@ -341,18 +341,20 @@ function FilterSheet({
     <Sheet title="Filter berkas" onClose={onClose}>
       <h3 className="mb-2 mt-3 font-body text-[15px] font-bold">Status</h3>
       <div className="flex rounded-[10px] bg-[#76748C]/12 p-0.5">
-        {(["semua", "aktif", "selesai", "terkunci", "arsip"] as Status[]).map((s) => (
-          <button
-            key={s}
-            type="button"
-            aria-pressed={status === s}
-            onClick={() => setStatus(s)}
-            className="min-h-10 flex-1 rounded-lg font-body text-sm font-semibold"
-            style={{ background: status === s ? "#fff" : "transparent" }}
-          >
-            {STATUS_LABEL[s]}
-          </button>
-        ))}
+        {(["semua", "aktif", "selesai", "terkunci", "arsip"] as Status[]).map(
+          (s) => (
+            <button
+              key={s}
+              type="button"
+              aria-pressed={status === s}
+              onClick={() => setStatus(s)}
+              className="min-h-10 flex-1 rounded-lg font-body text-sm font-semibold"
+              style={{ background: status === s ? "#fff" : "transparent" }}
+            >
+              {STATUS_LABEL[s]}
+            </button>
+          ),
+        )}
       </div>
       <h3 className="mb-2 mt-5 font-body text-[15px] font-bold">Kursus</h3>
       <div className="flex flex-wrap gap-2">
@@ -614,9 +616,7 @@ function FileRow({
           }}
           className="flex min-h-[72px] min-w-0 flex-1 items-center gap-3 py-3 pl-3"
         >
-          <span className="grid h-11 w-11 flex-none place-items-center rounded-xl bg-[#00758F] font-mono text-xs font-extrabold text-white">
-            {COURSE_ABBR[item.course] ?? "SQL"}
-          </span>
+          <CourseBadge course={item.course} />
           <span className="min-w-0 flex-1">
             <span className="flex items-center gap-1.5">
               <span className="truncate font-body text-[17px] font-semibold">
@@ -678,7 +678,26 @@ function FileRow({
   );
 }
 
-const COURSE_ABBR: Record<string, string> = { sql: "SQL" };
+function CourseBadge({ course }: { course: string }) {
+  const info = findCourse(course) ?? COURSES[0];
+  return (
+    <span
+      className="grid h-11 w-11 flex-none place-items-center rounded-xl"
+      style={{ background: info.color }}
+    >
+      <svg
+        viewBox="0 0 24 24"
+        width="26"
+        height="26"
+        fill="#fff"
+        role="img"
+        aria-label={info.logo.title}
+      >
+        <path d={info.logo.path} />
+      </svg>
+    </span>
+  );
+}
 
 function ContextMenu({
   item,
@@ -730,9 +749,7 @@ function ContextMenu({
         className="fixed inset-x-4 top-[22%] z-50 mx-auto max-w-[398px]"
       >
         <div className="flex items-center gap-3 rounded-2xl bg-white p-3 shadow-[0_12px_30px_rgba(30,27,58,0.2)]">
-          <span className="grid h-11 w-11 flex-none place-items-center rounded-xl bg-[#00758F] font-mono text-xs font-extrabold text-white">
-            {COURSE_ABBR[item.course] ?? "SQL"}
-          </span>
+          <CourseBadge course={item.course} />
           <span className="min-w-0">
             <span className="block truncate font-body text-[17px] font-semibold">
               {item.title}

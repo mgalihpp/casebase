@@ -4,10 +4,9 @@ import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
 import { AppShell } from "@/features/app-shell/components/app-shell";
+import { findCourse } from "@/features/course/data";
 import { highlight } from "@/features/mission/highlight";
 import { useTRPC } from "@/trpc/client";
-
-const COURSE_COLOR: Record<string, string> = { sql: "#00758F" };
 
 function updatedLabel(value: Date | string | null) {
   if (!value) return "Belum pernah diperbarui.";
@@ -37,6 +36,7 @@ export function BerkasDetailView({ caseId }: { caseId: string }) {
     setOpen((state) => ({ ...state, [key]: !state[key] }));
 
   const data = file.data;
+  const courseColor = findCourse(data?.course ?? "")?.color ?? "#00758F";
   const pct =
     data && data.totalNodes > 0
       ? Math.round((data.doneCount / data.totalNodes) * 100)
@@ -102,11 +102,11 @@ export function BerkasDetailView({ caseId }: { caseId: string }) {
         <>
           <p
             className="mx-4 mt-2 flex items-center gap-1.5 font-body text-[13px] font-semibold"
-            style={{ color: COURSE_COLOR[data.course] ?? "#00758F" }}
+            style={{ color: courseColor }}
           >
             <span
               className="h-2.5 w-2.5 rounded-[3px]"
-              style={{ background: COURSE_COLOR[data.course] ?? "#00758F" }}
+              style={{ background: courseColor }}
             />
             {data.courseLabel}
           </p>

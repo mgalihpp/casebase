@@ -30,6 +30,7 @@
     "react-dom": "19.3.0",
     "resend": "^6.40.1",
     "server-only": "^0.0.1",
+    "simple-icons": "^16.39.0",
     "sql.js": "^1.17.0",
     "superjson": "^2.2.7",
     "zod": "^4.6.7",
